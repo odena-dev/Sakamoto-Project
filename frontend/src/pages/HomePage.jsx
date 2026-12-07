@@ -1,6 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Utensils, ArrowRight, ShieldCheck, Sparkles, Clock, Compass } from 'lucide-react';
+import { Utensils, ArrowRight, Sparkles, Clock, Compass } from 'lucide-react';
 import { FOOD_ITEMS } from '../data/foodData';
 import FoodCard from '../components/FoodCard';
 

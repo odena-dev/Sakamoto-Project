@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal, UtensilsCrossed } from 'lucide-react';
 import { FOOD_ITEMS, CATEGORIES } from '../data/foodData';
 import FoodCard from '../components/FoodCard';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { CreditCard, Landmark, Banknote, ShieldCheck, ArrowLeft, Check } from 'lucide-react';
 import { useCart } from '../context/CartContext';

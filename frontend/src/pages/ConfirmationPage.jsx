@@ -1,6 +1,5 @@
-import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { CheckCircle2, Clock, MapPin, Phone, Mail, Utensils, Home, ShoppingBag } from 'lucide-react';
+import { CheckCircle2, Clock, Phone, Mail, Utensils, Home } from 'lucide-react';
 import { formatPrice } from '../data/foodData';
 
 export default function ConfirmationPage() {

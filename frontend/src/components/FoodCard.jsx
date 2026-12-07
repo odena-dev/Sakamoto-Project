@@ -1,6 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Flame, Star, Eye } from 'lucide-react';
+import { Plus, Eye } from 'lucide-react';
 import { formatPrice } from '../data/foodData';
 import { useCart } from '../context/CartContext';
 

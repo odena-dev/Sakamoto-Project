@@ -1,4 +1,3 @@
-import React from 'react';
 import { Minus, Plus } from 'lucide-react';
 
 export default function QuantitySelector({ quantity, onIncrease, onDecrease, min = 1 }) {

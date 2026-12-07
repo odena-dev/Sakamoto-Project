@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Environment secrets (examples may be versioned in either application)
+.env
+.env.*
+!.env.example
+
+# Local Vercel project links and metadata
+.vercel
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

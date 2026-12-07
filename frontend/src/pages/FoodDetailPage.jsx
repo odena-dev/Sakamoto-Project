@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Clock, Flame, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Plus, Clock, Flame, ShieldCheck } from 'lucide-react';
 import { FOOD_ITEMS, formatPrice } from '../data/foodData';
 import { useCart } from '../context/CartContext';
 import QuantitySelector from '../components/QuantitySelector';

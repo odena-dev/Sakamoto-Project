@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import { DELIVERY_FEE } from '../data/foodData';
 
 const CartContext = createContext();
