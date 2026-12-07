@@ -16,14 +16,26 @@ Sakamoto-Project/
 │   ├── eslint.config.js
 │   └── vercel.json       # SPA navigation fallback
 ├── backend/
-│   └── .gitkeep          # Empty-directory placeholder; backend not scaffolded
+│   ├── src/app.js        # Importable Express app (no listener)
+│   ├── src/server.js     # Local listener
+│   ├── src/config/       # Optional env loading and port validation
+│   ├── src/routes/       # URL/method routing
+│   ├── src/controllers/  # Health JSON response
+│   ├── src/models/       # Reserved for future data models
+│   ├── src/middleware/   # Reserved for future request processing
+│   ├── src/services/     # Reserved for future provider/business operations
+│   ├── tests/            # Built-in Node HTTP test
+│   ├── .env.example      # PORT only; no secrets required
+│   ├── .nvmrc            # Node 22
+│   ├── package.json
+│   └── package-lock.json
 ├── docs/                 # Requirements, design, decisions and milestone evidence
 ├── AGENTS.md             # Contributor/AI instructions
 ├── README.md
 └── .gitignore            # Shared exclusions for both applications
 ```
 
-One Git repository contains the applications. Each application owns its dependencies and configuration; there is no root npm package or workspace runner. Git records files rather than empty directories, so `.gitkeep` reserves the backend directory until the separately approved scaffolding milestone.
+One Git repository contains the applications. Each application owns its dependencies and configuration; there is no root npm package or workspace runner. Git records files rather than empty directories, so `.gitkeep` retains the unused models, middleware and services directories until later milestones give them responsibilities.
 
 ## Run the frontend
 
@@ -51,11 +63,38 @@ npm run preview
 
 ## How the existing app works
 
-Vite serves `frontend/index.html`, which loads `/src/main.jsx`. React Router renders `/`, `/menu`, `/menu/:id`, `/cart`, `/checkout` and `/confirmation`. Menu data is currently static; the cart uses React Context and browser localStorage (`sakamoto_cart`). Checkout produces a simulated confirmation in the browser. No API, database, payment provider or email service is connected yet.
+Vite serves `frontend/index.html`, which loads `/src/main.jsx`. React Router renders `/`, `/menu`, `/menu/:id`, `/cart`, `/checkout` and `/confirmation`. Menu data is currently static; the cart uses React Context and browser localStorage (`sakamoto_cart`). Checkout produces a simulated confirmation in the browser. The frontend is not connected to the new health-only API, a database, payment provider or email service.
 
 Moving the application does not add `/frontend` to website URLs. Vite treats `frontend/` as the application root, so `/favicon.svg`, `/src/main.jsx` and existing relative imports retain their meaning. Branding, styling and route behavior remain established frontend behavior.
 
 For a manual smoke check, search/filter the menu, open a dish, change quantity, add it to the cart and refresh to confirm persistence. Proceed through simulated checkout using fake details such as `Demo Customer`, `demo@example.test` and a fictitious address. Verify the confirmation, then check empty-cart checkout and direct route refreshes. Never enter real card or contact details for testing.
+
+## Run and test the backend
+
+Use Node 22.x (verification: 22.23.3) and npm. From the repository root:
+
+```sh
+cd backend
+npm ci
+npm test
+npm run dev
+```
+
+For a normal listener without automatic restart, use `npm start` instead. Stop either listener with Ctrl+C. The optional local `.env` can be copied from `.env.example`; it contains only `PORT`, defaulting to 3000 when absent. Existing process environment values take priority. Invalid ports fail startup with a clear error. No credentials are needed.
+
+From another terminal:
+
+```sh
+curl -i http://localhost:3000/api/health
+```
+
+Expected: HTTP 200 and `{"status":"ok"}`. This checks that Express can respond, not database readiness. Unmatched routes retain Express's default 404 behavior.
+
+The request travels through `src/app.js` → health router → health controller → JSON response. `src/server.js` opens the local network port; importing `app.js` opens none, allowing tests and a future Vercel integration to control how requests arrive. No Vercel integration has been configured or tested yet.
+
+Express is the only direct backend dependency. Node provides env-file loading, watch mode, HTTP/fetch, assertions and the test runner. The lockfile is npm-generated; the application wiring and health response are handwritten scaffold code. Mongoose remains proposed in the TDD and is deferred along with database connections, security middleware and feature endpoints to later approved milestones.
+
+The health test imports the app, listens on an OS-assigned loopback port, verifies status/content type/exact JSON and closes its listener. This exercises real HTTP without contacting providers. The frontend still runs independently from `frontend/`.
 
 ## Vercel configuration
 
@@ -85,4 +124,4 @@ Lint initially reported 21 errors. Removing 19 unused imports left two pre-exist
 
 Start with [AGENTS.md](AGENTS.md), [PRD](docs/PRD.md), [VDB](docs/VDB.md), [TDD](docs/TDD.md) and [DECISIONS](docs/DECISIONS.md). DEC-041 records the approved repository structure. [PLAN](docs/PLAN.md), [CODEX_PROMPTS](docs/CODEX_PROMPTS.md), [PROGRESS](docs/PROGRESS.md) and [CHANGELOG](docs/CHANGELOG.md) track the work and verification.
 
-Backend scaffolding requires owner approval after review of milestone 00B. Nothing is committed, pushed or deployed automatically.
+Milestone 01 is authorized and implemented independently of the two documented frontend lint findings. Backend foundation (milestone 02) requires a separate instruction; nothing is committed, pushed or deployed automatically.

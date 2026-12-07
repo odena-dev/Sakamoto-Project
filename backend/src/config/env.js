@@ -1,3 +1,12 @@
+import { loadEnvFile } from 'node:process';
+
+// A local env file is optional; existing process environment values take priority.
+try {
+  loadEnvFile('.env');
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+
 const configuredPort = process.env.PORT ?? '3000';
 const port = Number(configuredPort);
 
