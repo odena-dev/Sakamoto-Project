@@ -4,7 +4,7 @@
 
 Source: previous 40-decision register, reconciled with the V1.1 PDF baseline. IDs are stable. Approved = owner-selected direction; Adopted = implementation default included in the synchronized baseline, not a separately confirmed provider or library decision. Proposed = not yet accepted; Superseded = replaced. Original decision dates are not individually established; baseline date is not the date of each decision.
 
-**Total:** 41 | **Approved:** 24 | **Adopted:** 17
+**Total:** 47 | **Approved:** 30 | **Adopted:** 17
 
 ## Product decisions
 
@@ -60,6 +60,17 @@ Source: previous 40-decision register, reconciled with the V1.1 PDF baseline. ID
 - **Deployment/test impact:** Frontend Vercel Root Directory becomes `frontend`; output remains `dist` relative to it. Future backend root is `backend`. Reinstall locked frontend dependencies, run lint/build and browser smoke checks; no database migration or API contract changes.
 - **Synchronization:** Completed across TDD §03, VDB source paths, PLAN, AGENTS, CODEX_PROMPTS and README; verification evidence is recorded separately in PROGRESS and CHANGELOG.
 
+## 2026-12-07 — Foundation decisions
+
+| ID | Decision | Affected documents | Status |
+|---|---|---|---|
+| DEC-042 | Use Mongoose for the seven initial collection models, validation and index declarations requested in milestone 02 | TDD, API_CONTRACTS, README | Approved |
+| DEC-043 | Opaque expiring browser sessions backed by hashed tokens in MongoDB; production Secure/HttpOnly/SameSite=Lax cookies; implement issuance/expiry checks/CSRF in milestone 04 | TDD, API_CONTRACTS | Approved |
+| DEC-044 | Email must be verified before checkout; reserve verification state now, implement the verification flow in milestone 04 | PRD, TDD, API_CONTRACTS | Approved |
+| DEC-045 | Preserve all existing dish slugs directly as string MongoDB menuItems._id values and string cart/order menu references | TDD, API_CONTRACTS | Approved |
+
+Owner explicitly selected DEC-043 after a plain-language explanation, required verified email before checkout (DEC-044), and selected slug `_id` values instead of separate public/internal menu IDs (DEC-045). DEC-042 follows the explicit request to define initial Mongoose models. These amend proposed baseline defaults without changing the one-repository structure. No session/login, verification, catalogue seed or checkout behavior is implemented in foundation. Session duration, verification recovery UX and safe identity-linking implementation must be finalized before auth work. Synchronization completed in the referenced documents; no data migration has run.
+
 ## Business rules and implementation decisions
 
 | ID | Decision | Affected documents | Status |
@@ -78,7 +89,7 @@ Source: previous 40-decision register, reconciled with the V1.1 PDF baseline. ID
 
 ## Implementation choices still to confirm
 
-These are not new approved requirements. The TDD proposes Mongoose, opaque server sessions and two Vercel projects with a same-origin API rewrite. Validate these during the foundation stage; record changes before implementation. Blob and Brevo are adopted defaults subject to account setup and feasibility. Verify current provider documentation and any pricing/limits before use. Decide email/password identity verification and safe account-linking details before authentication work; decide category management representation and stable legacy dish ID migration before catalogue work. Do not silently narrow the PRD.
+These are not new approved requirements. Mongoose and opaque sessions are approved by DEC-042/043. Two Vercel projects with a same-origin API rewrite remain proposed. Validate these during the foundation stage; record changes before implementation. Blob and Brevo are adopted defaults subject to account setup and feasibility. Verify current provider documentation and any pricing/limits before use. DEC-044 requires verified email before checkout; finalize verification delivery/recovery, session duration and safe account-linking details before authentication work. DEC-045 fixes menu ID representation; review category management and implement the seed/naira-to-kobo conversion before catalogue integration. Do not silently narrow the PRD.
 
 ## Change template
 
@@ -105,3 +116,23 @@ Synchronization: Pending / Completed
 6. Commit related documentation and code together when appropriate, with owner approval. Git tracks history.
 
 If specifications conflict, flag the conflict and ask the owner before implementing the disputed behavior. Approved decisions take precedence over stale wording; adopted defaults are not authority to contradict an approved decision. Do not interpret proposed changes as requirements.
+
+
+## Milestone 03 implementation notes — 2026-12-08
+
+DEC-045 remains unchanged: dish `_id` strings are preserved. The seed derives displayOrder from the original array and converts only original source prices to kobo. API responses remain kobo; a named frontend compatibility adapter supplies naira-based legacy UI/cart records, preserving existing cart IDs/quantities without a unit migration. This is an implementation detail within the approved catalogue scope. Owner-moved frontend build files at root are an observed discrepancy with DEC-041, not a newly approved layout; preserve them and reconcile deployment separately. Live seed execution requires explicit development database selection.
+
+
+## DEC-041 layout restoration — 2026-12-08
+
+Owner explicitly requested repairing frontend files outside their folder. Restored the existing frontend manifest/lockfile, Vite/ESLint configs and HTML to frontend/ without recreating the app or altering dependencies/features. DEC-041 is now reflected in the actual local tree again; no new architecture decision is needed. Frontend commands run from frontend/, backend commands from backend/. Prior root-layout discrepancy notes describe historical state. Current docs are synchronized; remote deployment settings remain unchanged.
+
+
+## 2026-12-08 — Auth implementation policies
+
+| ID | Decision | Affected documents | Status |
+|---|---|---|---|
+| DEC-046 | Build one-use expiring email verification links; mock delivery in tests, keep real email sending disabled until explicitly authorized | API_CONTRACTS, TDD, README | Approved |
+| DEC-047 | Reject matching-email Google/password account collisions; no automatic or explicit linking feature in milestone 04 | API_CONTRACTS, TDD, README | Approved |
+
+Owner confirmed both choices before implementation, and explicitly selected sakamoto_dev for the original menu seed. DEC-043/044 remain in force. Implementation defaults: bcrypt cost 12, 12-character minimum/72-UTF-8-byte maximum passwords, seven-day fixed sessions, one-hour verification tokens, 30 auth attempts per IP/email per fixed 15-minute window. These are documented routine defaults, not separately selected product decisions. Google Gmail/verified Workspace identity can verify email; third-party-domain Google accounts require separate email verification per official guidance. Sessions/verification tokens are stored only as hashes. No raw verification link is logged, returned publicly or exposed through an admin bypass. Auth rate counters use a dedicated shared MongoDB collection; TTL only cleans expired buckets. Unique/TTL indexes are checked before auth operations; production proxy trust/HTTPS configuration still requires deployment review.

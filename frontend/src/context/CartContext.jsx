@@ -1,3 +1,5 @@
+import { requestMenu } from '../api/menu';
+import { readGuestCart, reconcileCart } from './cartCatalogue';
 import { createContext, useContext, useState, useEffect } from 'react';
 import { DELIVERY_FEE } from '../data/foodData';
 
@@ -12,15 +14,18 @@ export const useCart = () => {
 };
 
 export const CartProvider = ({ children }) => {
-  const [cartItems, setCartItems] = useState(() => {
-    try {
-      const savedCart = localStorage.getItem('sakamoto_cart');
-      return savedCart ? JSON.parse(savedCart) : [];
-    } catch (e) {
-      console.error('Failed to load cart from localStorage:', e);
-      return [];
-    }
-  });
+  const [cartItems, setCartItems] = useState(() => readGuestCart(localStorage));
+  const [catalogueError, setCatalogueError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    requestMenu(undefined, controller.signal).then(menu => {
+      setCartItems(items => reconcileCart(items, menu));
+    }).catch(() => {
+      if (!controller.signal.aborted) setCatalogueError('Menu availability could not be checked. Your cart is saved; retry before ordering.');
+    });
+    return () => controller.abort();
+  }, []);
 
   const [toast, setToast] = useState(null);
 
@@ -39,24 +44,35 @@ export const CartProvider = ({ children }) => {
     }, 3000);
   };
 
-  const addToCart = (foodItem, quantity = 1) => {
-    const qtyToAdd = Math.max(1, parseInt(quantity, 10) || 1);
-    
-    setCartItems(prevItems => {
-      const existingIndex = prevItems.findIndex(item => item.id === foodItem.id);
-      if (existingIndex > -1) {
-        const updated = [...prevItems];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + qtyToAdd
-        };
-        return updated;
-      } else {
-        return [...prevItems, { ...foodItem, quantity: qtyToAdd }];
-      }
-    });
+  const addToCart = async (foodItem, quantity = 1) => {
+    try {
+      const food = await requestMenu(foodItem.id);
+      if (!food.available) { triggerToast('This dish is currently unavailable.'); return; }
+      const qtyToAdd = Math.max(1, parseInt(quantity, 10) || 1);
+      setCartItems(items => {
+        const existing = items.find(item => item.id === food.id);
+        return existing
+          ? items.map(item => item.id === food.id ? { ...food, quantity: item.quantity + qtyToAdd } : item)
+          : [...items, { ...food, quantity: qtyToAdd }];
+      });
+      triggerToast(`Added ${qtyToAdd}x ${food.name} to cart!`);
+    } catch { triggerToast('Could not verify this dish. Please try again.'); }
+  };
 
-    triggerToast(`Added ${qtyToAdd}x ${foodItem.name} to cart!`);
+  const validateCart = async () => {
+    try {
+      const menu = await requestMenu();
+      const checked = reconcileCart(cartItems, menu);
+      setCartItems(checked);
+      const unavailable = checked.some(item => !item.available);
+      const changed = checked.some((item, index) => item.price !== cartItems[index].price);
+      const message = unavailable ? 'Remove unavailable dishes before ordering.' : changed ? 'Menu prices changed. Review your updated total, then submit again.' : '';
+      setCatalogueError(message);
+      return !unavailable && !changed;
+    } catch {
+      setCatalogueError('Menu availability could not be checked. Your cart is saved; please retry.');
+      return false;
+    }
   };
 
   const removeFromCart = (id) => {
@@ -102,6 +118,8 @@ export const CartProvider = ({ children }) => {
     <CartContext.Provider
       value={{
         cartItems,
+        catalogueError,
+        validateCart,
         addToCart,
         removeFromCart,
         updateQuantity,

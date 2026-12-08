@@ -1,7 +1,9 @@
+import { useMenu } from '../hooks/useMenu';
+import MenuRequestState from '../components/MenuRequestState';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Clock, Flame, ShieldCheck } from 'lucide-react';
-import { FOOD_ITEMS, formatPrice } from '../data/foodData';
+import { formatPrice } from '../data/foodData';
 import { useCart } from '../context/CartContext';
 import QuantitySelector from '../components/QuantitySelector';
 
@@ -11,7 +13,10 @@ export default function FoodDetailPage() {
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
 
-  const food = FOOD_ITEMS.find(item => item.id === id);
+  const request = useMenu(id);
+  const food = request.data;
+
+  if (request.loading || (request.error && request.error.status !== 404)) return <MenuRequestState {...request} />;
 
   if (!food) {
     return (
@@ -27,7 +32,7 @@ export default function FoodDetailPage() {
   }
 
   const handleAddToCart = () => {
-    addToCart(food, quantity);
+    if (food.available) addToCart(food, quantity);
   };
 
   return (
@@ -208,12 +213,13 @@ export default function FoodDetailPage() {
               <div style={{ flexGrow: 1, minWidth: '200px' }}>
                 <div style={{ fontSize: '0.8rem', color: '#777777', marginBottom: '0.3rem', visibility: 'hidden' }}>Submit</div>
                 <button
+                  disabled={!food.available}
                   onClick={handleAddToCart}
                   className="btn btn-primary btn-full"
                   style={{ height: '42px' }}
                 >
                   <Plus size={18} />
-                  <span>Add {quantity} to Cart • {formatPrice(food.price * quantity)}</span>
+                  <span>{food.available ? `Add ${quantity} to Cart • ${formatPrice(food.price * quantity)}` : 'Currently unavailable'}</span>
                 </button>
               </div>
             </div>

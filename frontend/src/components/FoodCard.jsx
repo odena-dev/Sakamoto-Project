@@ -35,12 +35,13 @@ export default function FoodCard({ food }) {
               <Eye size={15} />
             </Link>
             <button
+              disabled={!food.available}
               onClick={() => addToCart(food, 1)}
               className="btn btn-primary btn-sm"
               title="Add to Cart"
             >
               <Plus size={15} />
-              <span>Add</span>
+              <span>{food.available ? 'Add' : 'Unavailable'}</span>
             </button>
           </div>
         </div>

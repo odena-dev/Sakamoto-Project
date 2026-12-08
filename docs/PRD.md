@@ -31,7 +31,7 @@ Retain menu browsing, search, category filters, food details and quantity contro
 On sign-in, merge guest and account quantities by dish ID once, revalidate against the current menu, refresh prices and exclude unavailable or removed items. Notify the customer of changes and save the merged cart to the account. Preserve the cart through authentication and unsuccessful payments.
 
 ## 06 Authentication and profile
-Support email/password registration and Google sign-in. Browsing and cart actions remain public; checkout requires authentication and resumes after sign-in. The account menu shows Profile, Orders and sign out; no Settings page. Customers can view and edit name and contact details; email remains tied to verified identity. Payment references and receipts are visible through Orders, never raw card details or CVVs.
+Support email/password registration and Google sign-in. DEC-044 (2026-12-07) requires verified email before checkout; unverified users may still browse and manage their cart. Browsing and cart actions remain public; checkout requires authentication and resumes after sign-in. The account menu shows Profile, Orders and sign out; no Settings page. Customers can view and edit name and contact details; email remains tied to verified identity. Payment references and receipts are visible through Orders, never raw card details or CVVs.
 
 ## 07 Checkout and payment
 Collect full name, email, phone, street address, city, state and optional delivery instructions. Keep NGN, a provisional ₦2,000 delivery fee and 30–45 minute estimate as demo defaults. Show the itemized total before redirecting to Paystack test checkout.

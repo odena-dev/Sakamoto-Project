@@ -1,11 +1,12 @@
-import app from './app.js';
-import { port } from './config/env.js';
+import { loadLocalEnv, validateEnv } from './config/env.js';
 
-// Only the local entry point opens a listener. Tests and Vercel import app.js.
-const server = app.listen(port, () => {
-  console.log(`Sakamoto API listening on port ${port}`);
+loadLocalEnv();
+const config = validateEnv();
+const { createApp } = await import('./app.js');
+const app = createApp({ config });
+const server = app.listen(config.port, () => {
+  console.log(`Sakamoto API listening on port ${config.port}`);
 });
-
 server.on('error', () => {
   console.error('Unable to start Sakamoto API. Check that PORT is available.');
   process.exitCode = 1;

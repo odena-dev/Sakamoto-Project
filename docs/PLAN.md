@@ -7,7 +7,7 @@ Baseline: V1.1, 2026-12-07, with repository amendment DEC-041. This is an execut
 | 00 | Repository preflight | Actual tree, baseline scripts and conflicts inspected; docs installed |
 | 00B | Repository restructuring | Existing frontend preserved in `frontend/`; empty `backend/` placeholder; synchronized docs; frontend lint, build and browser checks; Vercel settings documented |
 | 01 | Backend scaffold | Owner approval after 00B; minimal local Express app in `backend/`, health endpoint, package scripts, safe env template |
-| 02 | Backend foundation | Atlas connection, schemas/indexes, middleware, documented API contracts; no fake endpoints |
+| 02 | Backend foundation | Atlas helper, schemas/index declarations, middleware, health/readiness, documented API contracts and offline tests; live connectivity only if configured; no feature endpoints |
 | 03 | Public menu | Seed existing dishes and connect home/menu/detail to API; search/filter preserved |
 | 04 | Accounts and auth | Email/password and Google, session, profile, route protection; guest cart preserved |
 | 05 | Persistent cart | Guest/account merge exactly once, cross-device sync, validation and adjustments |

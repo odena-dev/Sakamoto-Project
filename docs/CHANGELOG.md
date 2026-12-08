@@ -26,3 +26,38 @@ Append significant approved product/design/technical changes with date, decision
 - Used Node's built-in watch/env/test facilities; fixed missing-env-file watch startup by loading the optional env file in local config rather than via the CLI flag.
 - Verified locked installation, one passing HTTP test, default/custom-port start/dev smoke checks, unmatched-route 404, invalid-port rejection, app import without a listener, frontend file hashes, syntax, whitespace and ignore rules. Evidence and the externally created commit observation are in PROGRESS.
 - Updated README, AGENTS and TDD. No agent staging, commit, push, deployment or foundation work performed.
+
+
+## 2026-12-07 — 02 backend foundation / DEC-042–045
+
+- Added validated environment configuration, Atlas connection reuse/error handling, Helmet security headers, bounded JSON parsing/raw webhook-byte preparation, safe structured errors and health/readiness. Only infrastructure routes are mounted.
+- Added seven initial Mongoose models with integer kobo, immutable snapshot fields, state validation, soft deletion, cart revision/merge fields and unique/TTL/lookup index declarations. Automatic database collection/index creation is disabled; no Atlas changes or connectivity claim.
+- Recorded owner-approved opaque hashed sessions, verified email before checkout and existing slugs as menu MongoDB `_id` values. No auth/verification/seed/payment business logic added.
+- Added API_CONTRACTS for current/planned interfaces and ownership/security obligations, local `/api` dev proxy and documented production same-origin forwarding plan. Updated PRD/TDD/DECISIONS/PLAN/AGENTS/README/PROGRESS.
+- Verification: 13 isolated backend tests passed, locked reinstall passed, frontend production build passed, real local dev proxy smoke checks passed; exact evidence and remaining database/index limitations are in PROGRESS. No commit, push or deployment by the agent; stopped before catalogue work.
+
+
+## 2026-12-08 — 03 public catalogue
+
+- Added development-only explicit-target, insert-only seed for the 16 existing dishes; stable slug IDs and original source content retained, original naira converted to integer kobo once, derived display ordering preserves presentation. No live seed/Atlas writes without selected development target.
+- Implemented public menu list/detail with soft-delete filtering, availability, literal search/category filters and structured errors. Integrated Home/Menu/Food Detail with loading, empty/missing, retry and unavailable states.
+- Added explicit kobo-to-legacy-naira adapter and guest-cart revalidation; preserved storage key/IDs/quantities/units, blocked unavailable or unverifiable simulated purchases. No auth/admin/payment integrations.
+- Preserved owner-moved root build files, fixed root HTML/public asset paths and duplicate-React resolution without relocating existing work. This remains a documented discrepancy with approved DEC-041; reconcile before deployment.
+- Verification: 20 backend/fixture tests, frontend production build and browser navigation/state journeys passed; unchanged CSS and inspected visual baseline. Two existing lint errors remain; live seed/repeat/database integration awaits explicit target. Details in PROGRESS. No commit/push/deployment.
+
+
+## 2026-12-08 — Restore frontend package layout
+
+- Moved misplaced frontend manifests, Vite/ESLint config and HTML into frontend/ under existing DEC-041 approval; corrected HTML/public asset paths and terminal instructions.
+- Preserved source, styling, dependencies and backend functionality. Archived generated root dependency/build folders under /tmp; root now holds shared repository files only alongside application/docs directories.
+- Verified locked install, frontend build, all 20 backend tests and browser home/menu/assets/API-health proxy. Two pre-existing frontend lint errors remain. Both local servers left running.
+- Synchronized current layout documentation; no commit/push/deployment or feature work.
+
+
+## 2026-12-08 — 04 accounts/auth/profile / DEC-046–047
+
+- Added bcrypt authentication, hashed expiring sessions/cookies, logout, profile allowlists, verified-identity guards, CSRF/Origin validation, shared MongoDB auth rate limits and fail-closed index checks. Added official Google ID-token verification with subject-based identity and explicit collision rejection; no account linking.
+- Added one-use expiring verification-link handling with mocked delivery; all real email sending remains disabled by owner choice. Added private admin promotion/index setup tools, safe env examples and configuration instructions.
+- Added branded login/register/profile/verification screens, account navigation and checkout sign-in/resume/verification gates. Guest cart preserved, no account cart persistence or fabricated order history.
+- Verified Atlas connection, seeded approved sakamoto_dev twice and confirmed 16 menu dishes; live readiness/menu return 200, unauthenticated me returns 401. Installed auth unique/TTL indexes without dropping data. No live auth identities or admins provisioned.
+- Verification: 31 isolated backend tests, frontend build and mocked-auth browser journeys pass. Existing two frontend lint errors remain. Real Google OAuth, email delivery and deployed HTTPS/proxy behavior remain manual/pending. No commit/push/deployment; stopped before persistent cart.

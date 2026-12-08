@@ -1,9 +1,41 @@
 import express from 'express';
+import { createAuthRouter } from './routes/auth.routes.js';
+import { createMenuRouter } from './routes/menu.routes.js';
+import helmet from 'helmet';
 import healthRouter from './routes/health.routes.js';
+import { validateEnv } from './config/env.js';
+import { connectDatabase } from './db/connect.js';
+import { jsonBody } from './middleware/json.js';
+import { errorHandler, HttpError, notFound } from './middleware/errors.js';
 
-// Importing the app configures routes without opening a network listener.
-const app = express();
+export function createApp({ config = validateEnv(), connect = connectDatabase, menuService, authOptions = {} } = {}) {
+  const app = express();
+  const authRouter = createAuthRouter({ config, connect, ...authOptions });
+  app.disable('x-powered-by');
+  // Do not trust arbitrary forwarded headers. Revisit proxy trust at deployment.
+  app.set('trust proxy', false);
+  app.use(helmet());
+  app.use(jsonBody);
+  app.use('/api/health', healthRouter);
+  app.get('/api/ready', async (req, res) => {
+    try {
+      const connection = await connect(config);
+      await connection.db.admin().ping();
+    } catch {
+      throw new HttpError(503, 'DATABASE_UNAVAILABLE', 'Database is not ready.');
+    }
+    res.json({ status: 'ready' });
+  });
+  app.use('/api/menu', createMenuRouter({ config, connect, service: menuService }));
+  // Restrict auth router to its own paths; catalogue and unrelated 404s stay independent.
+  app.use('/api', (req, res, next) => {
+    if (!/^\/(auth(?:\/|$)|me(?:\/|$))/.test(req.path)) return next();
+    return authRouter(req, res, next);
+  });
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
+}
 
-app.use('/api/health', healthRouter);
-
-export default app;
+// No local env-file loading, listener or database activity during import.
+export default createApp();

@@ -6,7 +6,7 @@ import { formatPrice } from '../data/foodData';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { cartItems, getSubtotal, deliveryFee, getTotal, clearCart } = useCart();
+  const { cartItems, getSubtotal, deliveryFee, getTotal, clearCart, catalogueError, validateCart } = useCart();
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -76,7 +76,7 @@ export default function CheckoutPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) {
@@ -84,6 +84,8 @@ export default function CheckoutPage() {
       window.scrollTo({ top: 200, behavior: 'smooth' });
       return;
     }
+
+    if (!await validateCart()) return;
 
     // Generate unique order number
     const orderNumber = 'SKM-' + Math.floor(100000 + Math.random() * 900000);
@@ -122,6 +124,7 @@ export default function CheckoutPage() {
   return (
     <div style={{ backgroundColor: '#FAF7F2', minHeight: '85vh', padding: '3rem 0 6rem 0' }}>
       <div className="container">
+        {catalogueError && <p role="alert">{catalogueError}</p>}
         {/* Header */}
         <div style={{ marginBottom: '2.5rem' }}>
           <Link to="/cart" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#666666', fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.8rem' }}>

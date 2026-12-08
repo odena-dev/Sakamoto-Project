@@ -1,21 +1,24 @@
+import { useMenu } from '../hooks/useMenu';
+import MenuRequestState from '../components/MenuRequestState';
 import { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal, UtensilsCrossed } from 'lucide-react';
-import { FOOD_ITEMS, CATEGORIES } from '../data/foodData';
+import { CATEGORIES } from '../data/foodData';
 import FoodCard from '../components/FoodCard';
 
 export default function MenuPage() {
+  const request = useMenu();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredFoods = useMemo(() => {
-    return FOOD_ITEMS.filter(food => {
+    return (request.data ?? []).filter(food => {
       const matchesCategory = selectedCategory === 'All' || food.category === selectedCategory;
       const matchesSearch = food.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             food.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
                             food.category.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [request.data, selectedCategory, searchQuery]);
 
   return (
     <div style={{ backgroundColor: '#FAF7F2', minHeight: '85vh', paddingBottom: '5rem' }}>
@@ -156,8 +159,9 @@ export default function MenuPage() {
           </div>
         </div>
 
+        <MenuRequestState {...request} />
         {/* Food Items Grid */}
-        {filteredFoods.length > 0 ? (
+        {request.loading || request.error ? null : filteredFoods.length > 0 ? (
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',

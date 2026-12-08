@@ -21,11 +21,11 @@ Sakamoto-Project/
 │   ├── src/config/       # Optional env loading and port validation
 │   ├── src/routes/       # URL/method routing
 │   ├── src/controllers/  # Health JSON response
-│   ├── src/models/       # Reserved for future data models
-│   ├── src/middleware/   # Reserved for future request processing
+│   ├── src/models/       # Seven initial collection models
+│   ├── src/middleware/   # Errors and bounded JSON/raw-body handling
 │   ├── src/services/     # Reserved for future provider/business operations
 │   ├── tests/            # Built-in Node HTTP test
-│   ├── .env.example      # PORT only; no secrets required
+│   ├── .env.example      # Env names and DB placeholders
 │   ├── .nvmrc            # Node 22
 │   ├── package.json
 │   └── package-lock.json
@@ -35,7 +35,11 @@ Sakamoto-Project/
 └── .gitignore            # Shared exclusions for both applications
 ```
 
-One Git repository contains the applications. Each application owns its dependencies and configuration; there is no root npm package or workspace runner. Git records files rather than empty directories, so `.gitkeep` retains the unused models, middleware and services directories until later milestones give them responsibilities.
+One Git repository contains the applications. Each application owns its dependencies and configuration; there is no root npm package or workspace runner. Git records files rather than empty directories, so `.gitkeep` retains the unused services directory until later milestones give them responsibilities.
+
+## Terminal directories
+
+The approved layout is restored: frontend files are in frontend/ and backend files are in backend/. Open two terminals at the repository root, then change into the appropriate application folder before running npm. There is no package.json at the repository root. You can also stay at root and use `npm --prefix frontend run dev` or `npm --prefix backend run dev`.
 
 ## Run the frontend
 
@@ -49,9 +53,9 @@ npm ci
 npm run dev
 ```
 
-Open the local URL Vite prints. Stop the server with Ctrl+C. No environment variables or backend are required for the existing frontend.
+Open the local URL Vite prints. Stop the server with Ctrl+C. No frontend environment variables are required. Start the backend separately for catalogue API requests.
 
-From `frontend/`, run checks and preview the production bundle:
+From frontend/, run checks and preview the production bundle:
 
 ```sh
 npm run lint
@@ -59,13 +63,13 @@ npm run build
 npm run preview
 ```
 
-`npm ci` installs the existing lockfile without selecting new dependency versions. `npm run build` writes generated files to `frontend/dist/`, which Git ignores. Preview serves that build locally; it is not a deployment.
+`npm ci` installs the existing lockfile without selecting new dependency versions. `npm run build` writes generated files to frontend/dist/, which Git ignores. Preview serves that build locally; it is not a deployment.
 
 ## How the existing app works
 
-Vite serves `frontend/index.html`, which loads `/src/main.jsx`. React Router renders `/`, `/menu`, `/menu/:id`, `/cart`, `/checkout` and `/confirmation`. Menu data is currently static; the cart uses React Context and browser localStorage (`sakamoto_cart`). Checkout produces a simulated confirmation in the browser. The frontend is not connected to the new health-only API, a database, payment provider or email service.
+Vite serves frontend/index.html, which loads /src/main.jsx. React Router renders `/`, `/menu`, `/menu/:id`, `/cart`, `/checkout` and `/confirmation`. Catalogue pages now fetch the public API; the cart uses React Context and browser localStorage (`sakamoto_cart`). Checkout produces a simulated confirmation in the browser. The public catalogue uses the API/database; accounts/profile are implemented; real payment and email delivery remain deferred.
 
-Moving the application does not add `/frontend` to website URLs. Vite treats `frontend/` as the application root, so `/favicon.svg`, `/src/main.jsx` and existing relative imports retain their meaning. Branding, styling and route behavior remain established frontend behavior.
+Moving the application does not add `/frontend` to website URLs. Vite treats frontend/ as its application root and serves public/ at browser-root asset URLs, so /favicon.svg and /src/main.jsx resolve correctly. Existing relative component imports retain their meaning. Branding, styling and route behavior remain established frontend behavior.
 
 For a manual smoke check, search/filter the menu, open a dish, change quantity, add it to the cart and refresh to confirm persistence. Proceed through simulated checkout using fake details such as `Demo Customer`, `demo@example.test` and a fictitious address. Verify the confirmation, then check empty-cart checkout and direct route refreshes. Never enter real card or contact details for testing.
 
@@ -80,7 +84,7 @@ npm test
 npm run dev
 ```
 
-For a normal listener without automatic restart, use `npm start` instead. Stop either listener with Ctrl+C. The optional local `.env` can be copied from `.env.example`; it contains only `PORT`, defaulting to 3000 when absent. Existing process environment values take priority. Invalid ports fail startup with a clear error. No credentials are needed.
+For a normal listener without automatic restart, use `npm start` instead. Stop either listener with Ctrl+C. The optional local `.env` can be copied from `.env.example`; it names NODE_ENV and PORT (default 3000), with commented MONGODB_URI/MONGODB_DB_NAME placeholders. Configure both database settings together; production requires them. Development can run without them, with readiness returning 503. Existing process environment values take priority. Invalid ports fail startup with a clear error. No credentials are needed.
 
 From another terminal:
 
@@ -88,13 +92,13 @@ From another terminal:
 curl -i http://localhost:3000/api/health
 ```
 
-Expected: HTTP 200 and `{"status":"ok"}`. This checks that Express can respond, not database readiness. Unmatched routes retain Express's default 404 behavior.
+Expected: HTTP 200 and `{"status":"ok"}`. This checks that Express can respond, not database readiness. Unmatched routes return structured JSON 404 errors. `curl -i http://localhost:3000/api/ready` returns 503 without database settings and 200 only after a successful database ping. Merely starting the server or requesting health does not connect.
 
 The request travels through `src/app.js` → health router → health controller → JSON response. `src/server.js` opens the local network port; importing `app.js` opens none, allowing tests and a future Vercel integration to control how requests arrive. No Vercel integration has been configured or tested yet.
 
-Express is the only direct backend dependency. Node provides env-file loading, watch mode, HTTP/fetch, assertions and the test runner. The lockfile is npm-generated; the application wiring and health response are handwritten scaffold code. Mongoose remains proposed in the TDD and is deferred along with database connections, security middleware and feature endpoints to later approved milestones.
+Express, Mongoose and Helmet are the direct backend dependencies. Node provides env-file loading, watch mode, HTTP/fetch, assertions and the test runner. The lockfile is npm-generated; the application wiring and health response are handwritten scaffold code. Mongoose schemas and a connection-reuse helper are now present; Helmet supplies security headers. Public catalogue routes are implemented; session issuance/CSRF, payment/Google calls and other feature integrations are deferred. See [API_CONTRACTS](docs/API_CONTRACTS.md) for the health/readiness contract, planned endpoints and model/index limits.
 
-The health test imports the app, listens on an OS-assigned loopback port, verifies status/content type/exact JSON and closes its listener. This exercises real HTTP without contacting providers. The frontend still runs independently from `frontend/`.
+The health test imports the app, listens on an OS-assigned loopback port, verifies status/content type/exact JSON and closes its listener. This exercises real HTTP without contacting providers. The frontend still runs independently from `frontend/`; its dev server now proxies relative `/api` requests to backend port 3000. Catalogue pages fetch the public API. Change the proxy target if you deliberately change the backend port.
 
 ## Vercel configuration
 
@@ -124,4 +128,47 @@ Lint initially reported 21 errors. Removing 19 unused imports left two pre-exist
 
 Start with [AGENTS.md](AGENTS.md), [PRD](docs/PRD.md), [VDB](docs/VDB.md), [TDD](docs/TDD.md) and [DECISIONS](docs/DECISIONS.md). DEC-041 records the approved repository structure. [PLAN](docs/PLAN.md), [CODEX_PROMPTS](docs/CODEX_PROMPTS.md), [PROGRESS](docs/PROGRESS.md) and [CHANGELOG](docs/CHANGELOG.md) track the work and verification.
 
-Milestone 01 is authorized and implemented independently of the two documented frontend lint findings. Backend foundation (milestone 02) requires a separate instruction; nothing is committed, pushed or deployed automatically.
+Milestone 01 is authorized and implemented independently of the two documented frontend lint findings. Milestone 02 foundation is implemented with offline validation; Atlas connectivity/index enforcement remain unverified without a configured development database. Milestone 03 catalogue code is implemented; live seeding in the explicitly selected development database has now passed; nothing is committed, pushed or deployed automatically.
+
+
+Foundation tests cover config validation, safe structured errors, invalid/oversized JSON, exact raw webhook bytes, security headers, connection reuse/retry, model validation and declared indexes. A schema describes allowed fields/rules; a model is the JavaScript interface for a collection; an index helps lookup and can enforce uniqueness in MongoDB. A TTL index eventually deletes expired sessions, but auth must still reject expiry itself. Offline tests do not install or enforce database indexes. Connection reuse avoids opening a new pool for every warm request; simultaneous callers share one connection attempt, and a failed attempt can be retried.
+
+Atlas is now configured locally and a live ping/menu read passed in milestone 04. For a manual check, configure a dedicated development database/user and network access, put credentials only in ignored backend/.env, restart the backend and request `/api/ready`. Do not use production data. Automatic collection/index creation is disabled; a separate reviewed index setup is required before future feature writes. Full details and approved session/verification/menu-ID decisions are in API_CONTRACTS and DECISIONS.
+
+
+## Milestone 03 — public catalogue
+
+Start the API from backend with `npm run dev`, then start Vite with `npm run dev` in a separate terminal inside frontend/. Home/Menu/Food Detail use GET /api/menu and GET /api/menu/:id. Soft-deleted dishes return no public record; unavailable dishes remain visible but cannot be added or submitted in the existing simulated checkout. API failures show retryable messages rather than static fallback dishes. Guest carts are retained on network failures and refreshed against current prices/availability.
+
+To seed a development database, privately configure MONGODB_URI and MONGODB_DB_NAME in ignored backend/.env, then run from backend:
+
+```sh
+npm run seed:menu -- --database YOUR_DEVELOPMENT_DATABASE
+```
+
+Replace the argument with your explicitly selected development database name; it must match MONGODB_DB_NAME, with NODE_ENV=development. The command refuses missing/mismatched selections and production mode. It validates all 16 original dishes and inserts missing records only; repeat it without duplicate records, repeated price conversion or overwriting edits/removals. It never drops collections. Do not run against production. Live seed execution in owner-selected sakamoto_dev completed in milestone 04; reruns preserved the 16 records.
+
+Example: original 18500 naira becomes 1850000 kobo in MongoDB/API. The explicit frontend adapter divides by 100 to preserve the existing UI/cart `price` in naira and the unchanged 2000-naira fee. No legacy cart units or IDs are silently rewritten. Original source data is retained as seed provenance; customer pages no longer render it as an API fallback.
+
+Run `npm test` from backend for API/seed/cart fixtures; run `npm run build` from frontend/. Postman request examples, payload shapes and enforcement limits are in [API_CONTRACTS](docs/API_CONTRACTS.md). Test evidence/remaining live integration checks are in PROGRESS. No auth, admin or payment feature implementation is included.
+
+
+## Milestone 04 — accounts and profile
+
+Use /register, /login and /profile. Browsing/cart stay public; checkout requires a valid session and verified email. Login/logout preserve the current browser cart. Orders is a future-milestone notice only; no account cart sync exists yet.
+
+Auth uses bcrypt passwords and seven-day random session cookies, with only token hashes stored in MongoDB. HTTP-only cookies stop frontend JavaScript from reading the session credential; Secure cookies require deployed HTTPS. Local HTTP uses Secure=false only in development. CSRF tokens plus an exact Origin check protect state changes; shared database counters rate-limit attempts. Profile updates can change name/phone only, never email/role.
+
+Backend .env adds APP_ORIGINS (exact frontend origins) and optional GOOGLE_CLIENT_ID. Frontend .env may contain public VITE_GOOGLE_CLIENT_ID only; it must match the backend Google client ID. No database/provider secrets belong in frontend env files. For Google setup, create a Web OAuth client and authorize your frontend origins in Google Cloud, then restart both servers. Without it, Google sign-in is unavailable; real sign-in remains a manual check. See API_CONTRACTS for official guidance and Postman steps.
+
+Email verification before checkout is required. You explicitly chose to keep real email delivery disabled in this milestone. Links/one-use token handling are implemented and tested with mock delivery; unverified password accounts cannot checkout yet. No verification tokens are logged or returned as a bypass, and adding Brevo credentials does not enable sends. Enabling actual verification email delivery requires separate authorization. Matching-email Google/password accounts are rejected, not merged.
+
+The existing sakamoto_dev database was successfully pinged, seeded twice and confirmed to contain exactly 16 menu dishes. GET /api/menu and /api/menu/salmon-sushi returned 200 from the real database. Required auth unique/TTL indexes were installed without dropping indexes. No real account/admin was provisioned. On a fresh development database, after explicit selection, run from backend:
+
+```sh
+npm run setup:auth -- --database YOUR_SELECTED_DEVELOPMENT_DATABASE
+```
+
+For private admin provisioning, first register and verify the intended account. The owner can then run `npm run admin:promote -- --database YOUR_SELECTED_DATABASE --email demo@example.test`, replacing that fake email locally. It refuses an unverified/nonexistent account. No public role-provisioning endpoint exists.
+
+Automated auth tests use isolated fake users and mocked Google/delivery. Real Google OAuth, actual verification delivery and deployed HTTPS/proxy behavior still require manual verification. No production deployment, real email, account linking or cart persistence is included. Details and evidence are in API_CONTRACTS and PROGRESS.

@@ -1,10 +1,12 @@
+import { useMenu } from '../hooks/useMenu';
+import MenuRequestState from '../components/MenuRequestState';
 import { Link } from 'react-router-dom';
 import { Utensils, ArrowRight, Sparkles, Clock, Compass } from 'lucide-react';
-import { FOOD_ITEMS } from '../data/foodData';
 import FoodCard from '../components/FoodCard';
 
 export default function HomePage() {
-  const featuredItems = FOOD_ITEMS.filter(item => item.isPopular).slice(0, 6);
+  const request = useMenu();
+  const featuredItems = (request.data ?? []).filter(item => item.isPopular).slice(0, 6);
 
   return (
     <div>
@@ -172,6 +174,8 @@ export default function HomePage() {
             gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
             gap: '2rem'
           }}>
+            <MenuRequestState {...request} />
+            {!request.loading && !request.error && featuredItems.length === 0 && <p>No featured dishes available.</p>}
             {featuredItems.map(food => (
               <FoodCard key={food.id} food={food} />
             ))}

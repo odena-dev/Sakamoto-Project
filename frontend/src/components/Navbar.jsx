@@ -1,3 +1,4 @@
+import AccountMenu from './AccountMenu';
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ShoppingBag, Menu as MenuIcon, X, Utensils } from 'lucide-react';
@@ -159,6 +160,7 @@ export default function Navbar() {
           </Link>
         </nav>
 
+        <AccountMenu />
         {/* Mobile Hamburger Button */}
         <div className="mobile-toggle" style={{ display: 'none' }}>
           <button

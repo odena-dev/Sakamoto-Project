@@ -6,6 +6,8 @@ import QuantitySelector from '../components/QuantitySelector';
 
 export default function CartPage() {
   const {
+    catalogueError,
+    validateCart,
     cartItems,
     updateQuantity,
     removeFromCart,
@@ -53,6 +55,7 @@ export default function CartPage() {
   return (
     <div style={{ backgroundColor: '#FAF7F2', minHeight: '85vh', padding: '3rem 0 6rem 0' }}>
       <div className="container">
+        {catalogueError && <p role="alert">{catalogueError} <button className="btn btn-secondary btn-sm" onClick={validateCart}>Retry menu check</button></p>}
         {/* Header */}
         <div style={{ marginBottom: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
@@ -113,7 +116,7 @@ export default function CartPage() {
                     {item.name}
                   </h3>
                   <div style={{ fontSize: '0.9rem', color: '#777777' }}>
-                    {formatPrice(item.price)} each
+                    {formatPrice(item.price)}{item.available === false && <span role="status"> — Unavailable; remove before checkout</span>} each
                   </div>
                 </div>
 
