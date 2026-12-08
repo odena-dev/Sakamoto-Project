@@ -12,7 +12,8 @@
     "test": "node --test",
     "seed:menu": "node scripts/seed-menu.js",
     "setup:auth": "node scripts/auth-indexes.js",
-    "admin:promote": "node scripts/promote-admin.js"
+    "admin:promote": "node scripts/promote-admin.js",
+    "setup:cart": "node scripts/cart-indexes.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

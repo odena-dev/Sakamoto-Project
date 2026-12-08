@@ -10,7 +10,7 @@ import QuantitySelector from '../components/QuantitySelector';
 export default function FoodDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, syncing } = useCart();
   const [quantity, setQuantity] = useState(1);
 
   const request = useMenu(id);
@@ -213,7 +213,7 @@ export default function FoodDetailPage() {
               <div style={{ flexGrow: 1, minWidth: '200px' }}>
                 <div style={{ fontSize: '0.8rem', color: '#777777', marginBottom: '0.3rem', visibility: 'hidden' }}>Submit</div>
                 <button
-                  disabled={!food.available}
+                  disabled={!food.available || syncing}
                   onClick={handleAddToCart}
                   className="btn btn-primary btn-full"
                   style={{ height: '42px' }}

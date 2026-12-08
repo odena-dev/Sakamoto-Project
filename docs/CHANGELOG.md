@@ -61,3 +61,12 @@ Append significant approved product/design/technical changes with date, decision
 - Added branded login/register/profile/verification screens, account navigation and checkout sign-in/resume/verification gates. Guest cart preserved, no account cart persistence or fabricated order history.
 - Verified Atlas connection, seeded approved sakamoto_dev twice and confirmed 16 menu dishes; live readiness/menu return 200, unauthenticated me returns 401. Installed auth unique/TTL indexes without dropping data. No live auth identities or admins provisioned.
 - Verification: 31 isolated backend tests, frontend build and mocked-auth browser journeys pass. Existing two frontend lint errors remain. Real Google OAuth, email delivery and deployed HTTPS/proxy behavior remain manual/pending. No commit/push/deployment; stopped before persistent cart.
+
+
+## 2026-12-08 — 05 account cart persistence/synchronization / DEC-035/036
+
+- Added owned authenticated GET/PUT /api/cart and POST /api/cart/merge, strict quantities/revisions, CSRF/account binding and current integer-kobo catalogue reconciliation with unavailable/removed/price notices.
+- Cart quantities, revision and merge receipt commit atomically in one document; duplicate retries never add again, reused IDs with changed payload fail, stale full replacements require review. Added explicit development-only cart index setup with no drops.
+- Kept guest localStorage/legacy naira records and current cart styling; durable account-bound transfer IDs survive unknown outcomes, only acknowledged snapshots are consumed, later additions survive, and account data stays out of guest storage. Account switches discard late responses; focus/reload refreshes across devices. Added saving/failure/retry states while preserving add/remove feedback.
+- Synchronized API contracts, TDD, DECISIONS implementation notes, PLAN, AGENTS, README and PROGRESS. No dependency/lockfile, checkout/payment/admin implementation, provider, deployment or commit changes.
+- Verification: 44 isolated tests pass, frontend build passes, existing two lint errors remain. Real development MongoDB concurrency fixtures passed and were removed; browser fixture checks cover retry/network/two-device conflicts/logout/switch/two-tab transfer and retained public search, price/unavailability adjustment notices. Desktop/mobile screenshots inspected; CSS unchanged. Detailed limitations/evidence in PROGRESS.

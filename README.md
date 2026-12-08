@@ -67,7 +67,7 @@ npm run preview
 
 ## How the existing app works
 
-Vite serves frontend/index.html, which loads /src/main.jsx. React Router renders `/`, `/menu`, `/menu/:id`, `/cart`, `/checkout` and `/confirmation`. Catalogue pages now fetch the public API; the cart uses React Context and browser localStorage (`sakamoto_cart`). Checkout produces a simulated confirmation in the browser. The public catalogue uses the API/database; accounts/profile are implemented; real payment and email delivery remain deferred.
+Vite serves frontend/index.html, which loads /src/main.jsx. React Router renders `/`, `/menu`, `/menu/:id`, `/cart`, `/checkout` and `/confirmation`. Catalogue pages now fetch the public API; the cart uses React Context, guest localStorage (`sakamoto_cart`) and authenticated MongoDB cart storage. Checkout produces a simulated confirmation in the browser. The public catalogue uses the API/database; accounts/profile are implemented; real payment and email delivery remain deferred.
 
 Moving the application does not add `/frontend` to website URLs. Vite treats frontend/ as its application root and serves public/ at browser-root asset URLs, so /favicon.svg and /src/main.jsx resolve correctly. Existing relative component imports retain their meaning. Branding, styling and route behavior remain established frontend behavior.
 
@@ -150,12 +150,12 @@ Replace the argument with your explicitly selected development database name; it
 
 Example: original 18500 naira becomes 1850000 kobo in MongoDB/API. The explicit frontend adapter divides by 100 to preserve the existing UI/cart `price` in naira and the unchanged 2000-naira fee. No legacy cart units or IDs are silently rewritten. Original source data is retained as seed provenance; customer pages no longer render it as an API fallback.
 
-Run `npm test` from backend for API/seed/cart fixtures; run `npm run build` from frontend/. Postman request examples, payload shapes and enforcement limits are in [API_CONTRACTS](docs/API_CONTRACTS.md). Test evidence/remaining live integration checks are in PROGRESS. No auth, admin or payment feature implementation is included.
+Run `npm test` from backend for API/seed/cart fixtures; run `npm run build` from frontend/. Postman request examples, payload shapes and enforcement limits are in [API_CONTRACTS](docs/API_CONTRACTS.md). Test evidence/remaining live integration checks are in PROGRESS. Auth/profile and cart synchronization are implemented in subsequent milestones; admin/payment endpoints remain deferred.
 
 
 ## Milestone 04 — accounts and profile
 
-Use /register, /login and /profile. Browsing/cart stay public; checkout requires a valid session and verified email. Login/logout preserve the current browser cart. Orders is a future-milestone notice only; no account cart sync exists yet.
+Use /register, /login and /profile. Browsing/cart stay public; checkout requires a valid session and verified email. Login merges the guest cart into the account once; logout clears account data from the displayed cart while preserving its database copy. Orders is a future-milestone notice only.
 
 Auth uses bcrypt passwords and seven-day random session cookies, with only token hashes stored in MongoDB. HTTP-only cookies stop frontend JavaScript from reading the session credential; Secure cookies require deployed HTTPS. Local HTTP uses Secure=false only in development. CSRF tokens plus an exact Origin check protect state changes; shared database counters rate-limit attempts. Profile updates can change name/phone only, never email/role.
 
@@ -171,4 +171,29 @@ npm run setup:auth -- --database YOUR_SELECTED_DEVELOPMENT_DATABASE
 
 For private admin provisioning, first register and verify the intended account. The owner can then run `npm run admin:promote -- --database YOUR_SELECTED_DATABASE --email demo@example.test`, replacing that fake email locally. It refuses an unverified/nonexistent account. No public role-provisioning endpoint exists.
 
-Automated auth tests use isolated fake users and mocked Google/delivery. Real Google OAuth, actual verification delivery and deployed HTTPS/proxy behavior still require manual verification. No production deployment, real email, account linking or cart persistence is included. Details and evidence are in API_CONTRACTS and PROGRESS.
+Automated auth tests use isolated fake users and mocked Google/delivery. Real Google OAuth, actual verification delivery and deployed HTTPS/proxy behavior still require manual verification. No production deployment, real email or account linking is included. Account cart persistence is documented below. Details and evidence are in API_CONTRACTS and PROGRESS.
+
+## Guest and account carts — milestone 05
+
+Guests keep the existing localStorage cart and UI. Signing in loads the account cart from MongoDB and merges guest quantities by stable dish ID once. A durable retry ID prevents a lost response from adding the same guest cart twice. The guest source is cleared only after acknowledgement; failed transfers remain saved and bound to their original account. Logout hides account data and preserves the database cart; a different account never inherits it. Account carts load on another device after sign-in and refresh on page reload/focus (no real-time push).
+
+From the repository root, use separate terminals:
+
+```sh
+cd backend
+# Existing ignored .env: NODE_ENV, MONGODB_URI, MONGODB_DB_NAME, APP_ORIGINS
+# Explicit development-only index setup; already verified for sakamoto_dev:
+npm run setup:cart -- --database sakamoto_dev
+npm run dev
+```
+
+```sh
+cd frontend
+npm run dev
+```
+
+Open http://localhost:5173/cart. No new env variables or packages are required. The Vite /api proxy and production same-origin plan are unchanged. Use a current browser with Web Locks; storage failures show a recoverable error and retain the source. The account API requires the session, X-Cart-Account and CSRF for mutations; Postman examples and precise states are in [API_CONTRACTS](docs/API_CONTRACTS.md#milestone-05--account-cart-persistence-and-synchronization-2026-12-08).
+
+From backend run `env -u MONGODB_URI -u MONGODB_DB_NAME NODE_ENV=test npm test` for isolated backend and cart-client tests. From frontend run `npm run build` and `npm run lint`. Revisions stop a stale device from overwriting newer changes; review/retry after a conflict. The server refreshes prices and removes unavailable/deactivated dishes with notices. API/storage amounts are kobo; the existing UI explicitly formats naira (1850000 kobo → ₦18,500). Account cart contents are never written into guest localStorage.
+
+This milestone does not implement checkout/payment APIs. The earlier browser simulation remains a demonstration, not a verified payment or order. See PROGRESS for actual test evidence and remaining lint/deployment checks.

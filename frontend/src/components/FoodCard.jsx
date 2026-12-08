@@ -4,7 +4,7 @@ import { formatPrice } from '../data/foodData';
 import { useCart } from '../context/CartContext';
 
 export default function FoodCard({ food }) {
-  const { addToCart } = useCart();
+  const { addToCart, syncing } = useCart();
 
   return (
     <div className="food-card">
@@ -35,7 +35,7 @@ export default function FoodCard({ food }) {
               <Eye size={15} />
             </Link>
             <button
-              disabled={!food.available}
+              disabled={!food.available || syncing}
               onClick={() => addToCart(food, 1)}
               className="btn btn-primary btn-sm"
               title="Add to Cart"

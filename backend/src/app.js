@@ -1,3 +1,4 @@
+import { createCartRouter } from './routes/cart.routes.js';
 import express from 'express';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createMenuRouter } from './routes/menu.routes.js';
@@ -8,7 +9,7 @@ import { connectDatabase } from './db/connect.js';
 import { jsonBody } from './middleware/json.js';
 import { errorHandler, HttpError, notFound } from './middleware/errors.js';
 
-export function createApp({ config = validateEnv(), connect = connectDatabase, menuService, authOptions = {} } = {}) {
+export function createApp({ config = validateEnv(), connect = connectDatabase, menuService, authOptions = {}, cartOptions = {} } = {}) {
   const app = express();
   const authRouter = createAuthRouter({ config, connect, ...authOptions });
   app.disable('x-powered-by');
@@ -26,6 +27,7 @@ export function createApp({ config = validateEnv(), connect = connectDatabase, m
     }
     res.json({ status: 'ready' });
   });
+  app.use('/api/cart', createCartRouter({config,connect,...cartOptions}));
   app.use('/api/menu', createMenuRouter({ config, connect, service: menuService }));
   // Restrict auth router to its own paths; catalogue and unrelated 404s stay independent.
   app.use('/api', (req, res, next) => {

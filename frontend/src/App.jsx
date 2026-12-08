@@ -5,7 +5,7 @@ import ProfilePage from './pages/ProfilePage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { CartProvider } from './context/CartContext';
+import CartScope from './context/CartScope';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Toast from './components/Toast';
@@ -32,7 +32,7 @@ export default function App() {
   return (
     <Router>
       <AuthProvider>
-      <CartProvider>
+      <CartScope>
         <ScrollToTop />
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
           <Navbar />
@@ -54,7 +54,7 @@ export default function App() {
           <Footer />
           <Toast />
         </div>
-      </CartProvider>
+      </CartScope>
       </AuthProvider>
     </Router>
   );

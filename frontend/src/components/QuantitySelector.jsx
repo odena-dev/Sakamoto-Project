@@ -1,13 +1,13 @@
 import { Minus, Plus } from 'lucide-react';
 
-export default function QuantitySelector({ quantity, onIncrease, onDecrease, min = 1 }) {
+export default function QuantitySelector({ quantity, onIncrease, onDecrease, min = 1, disabled = false }) {
   return (
     <div className="quantity-selector">
       <button
         type="button"
         className="qty-btn"
         onClick={onDecrease}
-        disabled={quantity <= min}
+        disabled={disabled || quantity <= min}
         aria-label="Decrease quantity"
       >
         <Minus size={16} />
@@ -18,6 +18,7 @@ export default function QuantitySelector({ quantity, onIncrease, onDecrease, min
         className="qty-btn"
         onClick={onIncrease}
         aria-label="Increase quantity"
+        disabled={disabled}
       >
         <Plus size={16} />
       </button>

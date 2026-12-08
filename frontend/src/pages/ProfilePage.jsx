@@ -17,6 +17,6 @@ export default function ProfilePage() {
       <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
     </form>{message && <p role="status">{message}</p>}
     {!user.emailVerified && <VerificationNotice compact />}
-    <p>Your cart is saved in this browser.</p>
+    <p>Your account cart is saved across devices.</p>
   </section>;
 }

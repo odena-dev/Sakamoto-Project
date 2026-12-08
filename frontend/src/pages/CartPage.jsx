@@ -7,8 +7,9 @@ import QuantitySelector from '../components/QuantitySelector';
 export default function CartPage() {
   const {
     catalogueError,
-    validateCart,
     cartItems,
+    syncing,
+    refreshCart,
     updateQuantity,
     removeFromCart,
     getSubtotal,
@@ -19,6 +20,8 @@ export default function CartPage() {
   const subtotal = getSubtotal();
   const total = getTotal();
 
+  if (syncing && cartItems.length === 0) return <p className="container" role="status">Synchronizing your cart…</p>;
+  if (catalogueError && cartItems.length === 0) return <div className="container" role="alert"><p>{catalogueError}</p><button className="btn btn-secondary" onClick={refreshCart}>Retry cart sync</button></div>;
   if (cartItems.length === 0) {
     return (
       <div style={{ backgroundColor: '#FAF7F2', minHeight: '80vh', padding: '5rem 0' }}>
@@ -55,7 +58,8 @@ export default function CartPage() {
   return (
     <div style={{ backgroundColor: '#FAF7F2', minHeight: '85vh', padding: '3rem 0 6rem 0' }}>
       <div className="container">
-        {catalogueError && <p role="alert">{catalogueError} <button className="btn btn-secondary btn-sm" onClick={validateCart}>Retry menu check</button></p>}
+        {catalogueError && <p role="alert">{catalogueError} <button className="btn btn-secondary btn-sm" onClick={refreshCart}>Retry menu check</button></p>}
+        {syncing && <p role="status">Saving cart…</p>}
         {/* Header */}
         <div style={{ marginBottom: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
@@ -123,6 +127,7 @@ export default function CartPage() {
                 {/* Quantity Controls */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                   <QuantitySelector
+                    disabled={syncing}
                     quantity={item.quantity}
                     onIncrease={() => updateQuantity(item.id, item.quantity + 1)}
                     onDecrease={() => updateQuantity(item.id, item.quantity - 1)}
@@ -149,6 +154,7 @@ export default function CartPage() {
                     onMouseEnter={(e) => e.currentTarget.style.color = '#D32F2F'}
                     onMouseLeave={(e) => e.currentTarget.style.color = '#A0A0A0'}
                     aria-label="Remove item"
+                    disabled={syncing}
                   >
                     <Trash2 size={18} />
                   </button>

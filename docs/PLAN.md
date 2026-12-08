@@ -10,7 +10,7 @@ Baseline: V1.1, 2026-12-07, with repository amendment DEC-041. This is an execut
 | 02 | Backend foundation | Atlas helper, schemas/index declarations, middleware, health/readiness, documented API contracts and offline tests; live connectivity only if configured; no feature endpoints |
 | 03 | Public menu | Seed existing dishes and connect home/menu/detail to API; search/filter preserved |
 | 04 | Accounts and auth | Email/password and Google, session, profile, route protection; guest cart preserved |
-| 05 | Persistent cart | Guest/account merge exactly once, cross-device sync, validation and adjustments |
+| 05 | Persistent cart | Guest/account merge exactly once under concurrent retries, session ownership/account-switch isolation, revision conflicts, cross-device refresh, current prices/availability and recoverable failures |
 | 06 | Admin menu | Role-protected CRUD, category/availability management, Blob upload, soft deletion |
 | 07 | Checkout and Paystack | Server totals, pending order, verified success, signed webhook, safe retry and cart reconciliation |
 | 08 | Customer Orders | Persisted own orders, detail/receipt, payment/fulfilment states and resume |
