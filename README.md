@@ -14,7 +14,7 @@ Sakamoto-Project/
 │   ├── package-lock.json # Locked frontend dependency versions
 │   ├── vite.config.js
 │   ├── eslint.config.js
-│   └── vercel.json       # SPA navigation fallback
+│   └── vercel.json       # HTTPS API rewrite and SPA fallback
 ├── backend/
 │   ├── src/app.js        # Importable Express app (no listener)
 │   ├── src/server.js     # Local listener
@@ -112,9 +112,9 @@ Before an authorized deployment of this layout, update the existing frontend Ver
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
 
-Commands and output paths are relative to the selected Root Directory; do not use `frontend/dist` after choosing `frontend`. Root Directory is a project setting, not a property in `vercel.json`. See [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build).
+Commands and output paths are relative to the selected Root Directory; do not use `frontend/dist` after choosing `frontend`. Set Root Directory in each Vercel project’s settings. See [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build).
 
-`frontend/vercel.json` rewrites navigation requests to `/index.html` so React Router can handle deep links such as `/menu/salmon-sushi` and `/cart`; existing static files take precedence. See [Vercel's Vite SPA guidance](https://vercel.com/docs/frameworks/frontend/vite). Local Vite/preview checks do not prove this deployed routing behavior; refresh these routes after an authorized deployment.
+`frontend/vercel.json` forwards `/api/*` to `https://sakamoto-project.vercel.app/api/*` and rewrites navigation requests to `/index.html`. Use the [two-project deployment runbook](docs/VERCEL_DEPLOYMENT.md) to configure both projects and verify the deployed routing.
 
 Two Vercel projects remain a proposal to confirm during backend foundation. The future API project's root would be `backend`. Once its destination exists, a same-origin `/api` rewrite must precede the frontend SPA fallback. No backend project, placeholder API rewrite, remote setting change or deployment is part of this milestone.
 
@@ -252,7 +252,7 @@ Brevo resolved (2026-12-08): latest authorized send returned HTTP 201/message ID
 
 ## Critical fixes: local run and payment recovery
 
-Run npm run dev from backend/ and frontend/ in separate terminals. The local backend now runs a separate persistent email queue worker: verification/order requests return without waiting for Brevo, while durable jobs are picked up within roughly five seconds plus provider time. For explicit recovery of definitively failed jobs run npm run email:send -- --database sakamoto_dev from backend/. No worker timer runs when app.js is imported on Vercel; production scheduling remains separate work.
+Run npm run dev from backend/ and frontend/ in separate terminals. The local backend now runs a separate persistent email queue worker: verification/order requests return without waiting for Brevo, while durable jobs are picked up within roughly five seconds plus provider time. For explicit recovery of definitively failed jobs run npm run email:send -- --database sakamoto_dev from backend/. On Vercel, a bearer-protected schedule drains the same queue without a persistent timer. See the [deployment runbook](docs/VERCEL_DEPLOYMENT.md#email-schedule).
 
 The existing stuck pending payment was recovered using its original reference and remains pending. Sign in, open Orders → its detail → Recheck and resume payment. Callback host follows the allowed browser Origin; use the same host throughout the flow. Only server verification can mark paid. Check Orders after a timeout before retrying; no automatic new payment reference is created on unknown outcomes.
 

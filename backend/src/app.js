@@ -2,33 +2,29 @@ import {requestTimings,timed} from './middleware/timings.js';
 import {createCommerceRouter} from './routes/commerce.routes.js';
 import { createAdminRouter } from './routes/admin.routes.js';
 import { createCartRouter } from './routes/cart.routes.js';
-import express, { urlencoded } from 'express';
+import express from 'express';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createMenuRouter } from './routes/menu.routes.js';
+import { createEmailJob } from './routes/email-job.routes.js';
 import helmet from 'helmet';
 import healthRouter from './routes/health.routes.js';
 import { validateEnv } from './config/env.js';
 import { connectDatabase } from './db/connect.js';
 import { jsonBody } from './middleware/json.js';
 import { errorHandler, HttpError, notFound } from './middleware/errors.js';
-import cors from "cors"
 
-export function createApp({ config = validateEnv(), connect = connectDatabase, menuService, authOptions = {}, cartOptions = {}, adminOptions = {}, commerceOptions = {} } = {}) {
+export function createApp({ config = validateEnv(), connect = connectDatabase, menuService, authOptions = {}, cartOptions = {}, adminOptions = {}, commerceOptions = {}, emailJobOptions = {} } = {}) {
   const app = express();
   app.use(requestTimings(config.requestTimings));
   const rawConnect=connect;connect=(settings)=>timed('db_connect',()=>rawConnect(settings));
   const authRouter = createAuthRouter({ config, connect, ...authOptions });
-  app.disable('x-powered-by');  
-  app.use(express.urlencoded({extended:true}))
+  app.disable('x-powered-by');
   // Do not trust arbitrary forwarded headers. Revisit proxy trust at deployment.
   app.set('trust proxy', false);
   app.use(helmet());
+  // This server-to-server endpoint is outside the frontend's /api proxy.
+  app.post('/internal/jobs/email', createEmailJob({ config, connect, ...emailJobOptions }));
   app.use(jsonBody);
-  app.use(cors({
-    origin: ['http://localhost:3000'],
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    credentials: true
-  }));
 
   app.use('/api/health', healthRouter);
   app.get('/api/ready', async (req, res) => {
@@ -52,7 +48,7 @@ export function createApp({ config = validateEnv(), connect = connectDatabase, m
   });
   app.use(notFound);
   app.use(errorHandler);
-  
+
   return app;
 }
 

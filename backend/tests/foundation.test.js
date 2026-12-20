@@ -28,6 +28,8 @@ test('headers, structured 404, invalid JSON and body limit', async t => {
   assert.equal(res.headers.get('x-powered-by'),null);
   assert.equal(res.headers.get('x-content-type-options'),'nosniff');
   assert.deepEqual(await res.json(),{error:{code:'NOT_FOUND',message:'Route not found.'}});
+  res = await fetch(url+'/api/health', { headers: { Origin:'http://localhost:3000' } });
+  assert.equal(res.headers.get('access-control-allow-origin'), null);
   res=await fetch(url+'/missing',{method:'POST',headers:{'Content-Type':'application/json'},body:'{'});
   assert.equal(res.status,400); assert.equal((await res.json()).error.code,'INVALID_JSON');
   res=await fetch(url+'/missing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:'x'.repeat(103000)})});

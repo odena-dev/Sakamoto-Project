@@ -11,8 +11,35 @@ import {validSignature} from '../services/paystack.js';
 export function createCommerceRouter({config,connect,service=createCommerce(config),guard=requireSession(config),indexCheck}){
  const router=Router();let indexes;
  router.use((req,res,next)=>{res.set('Cache-Control','no-store');next();});
- router.use(async(req,res,next)=>{await connect(config);if(indexCheck){await indexCheck();return next();}indexes??=Promise.all([Order,Payment,Notification].map(async Model=>{const list=await Model.collection.listIndexes().toArray();for(const [keys,options]of Model.schema.indexes().filter(([,o])=>o.unique)){if(!list.some(i=>i.unique&&JSON.stringify(i.key)===JSON.stringify(keys)))throw new Error('indexes');}})).catch(()=>{indexes=undefined;throw new HttpError(503,'COMMERCE_NOT_READY','Run commerce index setup.');});await indexes;next();});
- router.post('/webhooks/paystack',async(req,res)=>{if(!validSignature(req.rawBody,req.get('x-paystack-signature'),config.paystackKey))throw new HttpError(401,'INVALID_SIGNATURE','Invalid webhook signature.');if(req.body?.event==='charge.success'){if(typeof req.body.data?.reference!=='string')throw new HttpError(400,'VALIDATION_ERROR','Missing reference.');await service.verify(req.body.data.reference);}res.sendStatus(200);});
+ async function prepareCommerce(req,res,next){
+  await connect(config);
+  if(indexCheck){await indexCheck();return next();}
+  indexes??=Promise.all([Order,Payment,Notification].map(async Model=>{
+   const list=await Model.collection.listIndexes().toArray();
+   for(const [keys] of Model.schema.indexes().filter(([,options])=>options.unique)){
+    if(!list.some(i=>i.unique&&JSON.stringify(i.key)===JSON.stringify(keys)))throw new Error('indexes');
+   }
+  })).catch(()=>{
+   indexes=undefined;
+   throw new HttpError(503,'COMMERCE_NOT_READY','Run commerce index setup.');
+  });
+  await indexes;
+  next();
+ }
+ router.post('/webhooks/paystack', (req,res,next)=>{
+  if(!config.paystackKey?.startsWith('sk_test_')||!validSignature(req.rawBody,req.get('x-paystack-signature'),config.paystackKey)){
+   throw new HttpError(401,'INVALID_SIGNATURE','Invalid webhook signature.');
+  }
+  if(req.body?.event!=='charge.success')return res.sendStatus(200);
+  if(typeof req.body.data?.reference!=='string'||!req.body.data.reference||req.body.data.reference.length>128){
+   throw new HttpError(400,'VALIDATION_ERROR','Invalid payment reference.');
+  }
+  next();
+ },prepareCommerce,async(req,res)=>{
+  await service.verify(req.body.data.reference);
+  res.sendStatus(200);
+ });
+ router.use(prepareCommerce);
  router.use(guard);
  router.post('/orders/checkout',protectMutation(config),requireVerifiedEmail,async(req,res)=>res.status(201).json(await service.checkout(req.user,req.body,req.get('Origin'))));
  router.post('/payments/verify',protectMutation(config),async(req,res)=>{if(typeof req.body?.reference!=='string'||req.body.reference.length>128||Object.keys(req.body).some(k=>k!=='reference'))throw new HttpError(400,'VALIDATION_ERROR','Payment reference required.');res.json(await service.verify(req.body.reference,req.user));});

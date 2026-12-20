@@ -7,3 +7,33 @@ test('verification queues durable work without waiting on external delivery',asy
  const {verificationQueue}=await import('../src/services/email-worker.js');let writes=0;const queue=verificationQueue(config,{updateOne:async(filter,update)=>{writes++;assert.deepEqual(filter.verificationMailState,{$nin:['pending','sending']});assert.equal(update.$set.verificationMailState,'pending');}});
  assert.equal((await queue({_id:'fixture',email:'fixture@example.test'})).status,'queued');assert.equal((await queue({_id:'other',email:'other@example.test'})).status,'recipient_not_allowed');assert.equal(writes,1);
 });
+
+test('overlapping queue deliveries claim a pending notification once and skip a changed state', async t => {
+ const { deliverNotification } = await import('../src/services/notifications.js');
+ const { default: Notification } = await import('../src/models/Notification.js');
+ const { default: Order } = await import('../src/models/Order.js');
+ let state = 'pending';
+ let sends = 0;
+ t.mock.method(Notification, 'findOneAndUpdate', async (filter, update) => {
+   if (filter.state !== state) return null;
+   state = update.$set.state;
+   return { order: 'fixture', event: 'receipt' };
+ });
+ t.mock.method(Notification, 'updateOne', async (_filter, update) => { state = update.$set.state; });
+ t.mock.method(Order, 'findById', async () => ({
+   paymentStatus: 'paid', fulfilmentStatus: 'Confirmed', delivery: { email: 'fixture@example.test' },
+   reference: 'fixture', items: [], totalKobo: 100, deliveryFeeKobo: 0,
+ }));
+ const send = async () => {
+   sends++;
+   return { status: 201, ok: true, json: async () => ({ messageId: 'fixture' }) };
+ };
+ const attempts = await Promise.all(Array.from({ length: 4 }, () => deliverNotification('fixture', config, send, 'pending')));
+ assert.equal(attempts.filter(result => result.state === 'sent').length, 1);
+ assert.equal(sends, 1);
+ for (const previous of ['failed', 'uncertain', 'sending']) {
+   state = previous;
+   assert.equal((await deliverNotification('fixture', config, send, 'pending')).state, 'not_claimed');
+ }
+ assert.equal(sends, 1);
+});

@@ -2,9 +2,11 @@ import {sendBrevo,recipientAllowed} from './brevo.js';
 import Notification from '../models/Notification.js';
 import Order from '../models/Order.js';
 // Explicit worker invocation only. Never unawaited work after an HTTP response.
-export async function deliverNotification(id,config,send=fetch){
+export async function deliverNotification(id,config,send=fetch,expectedState){
  if(!config.brevoKey||!config.brevoSender||!(config.emailEnabled??process.env.EMAIL_DELIVERY_ENABLED==='true'))return {state:'disabled'};
- const notification=await Notification.findOneAndUpdate({_id:id,state:{$in:['pending','failed']}},{$set:{state:'sending',claimedAt:new Date()},$inc:{attempts:1}},{returnDocument:'after'});
+ if(expectedState!==undefined&&expectedState!=='pending'&&expectedState!=='failed')return {state:'not_claimed'};
+ const state = expectedState ?? { $in: ['pending', 'failed'] };
+ const notification=await Notification.findOneAndUpdate({_id:id,state},{$set:{state:'sending',claimedAt:new Date()},$inc:{attempts:1}},{returnDocument:'after'});
  if(!notification)return {state:'not_claimed'};
  try{const order=await Order.findById(notification.order);if(!order||order.paymentStatus!=='paid')throw new Error('Invalid order');
   if(!recipientAllowed(order.delivery.email,config)){await Notification.updateOne({_id:id},{$set:{state:'failed'}});return {state:'recipient_not_allowed'};}

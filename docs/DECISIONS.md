@@ -165,3 +165,11 @@ Owner requested eliminating blocking email delays while preserving security/data
 - City or town remains free text because the repository has no reliable local city dataset. Changing an already selected state clears the city. The form reuses saved profile contact details and supplies native browser address autofill hints.
 - The checkout API validates the state and the required city string. It retains the previous literal `Lagos State` for compatibility with existing request fingerprints. The form and API each bundle the state list to support independent builds, with a regression test requiring identical lists.
 - Affected references include PRD §07, VDB §06, TDD §06 and API_CONTRACTS. Stored delivery snapshots keep their original values.
+
+## DEC-052 — Two Vercel projects and scheduled email processing (2026-12-20)
+
+The owner approved preparing separate frontend and backend Vercel projects. The frontend uses `BACKEND_URL` for a same-origin API rewrite and the backend retains the native Express app export and separate local entry point. The production email queue uses a bearer-protected Vercel Schedule every 15 minutes. The existing MongoDB records, claims and test-recipient policy remain the source of truth. The cadence works within the documented Hobby interval. No new service dependency or schema migration is required. Project and provider configuration remain subject to deployment approval. See [VERCEL_DEPLOYMENT](VERCEL_DEPLOYMENT.md).
+
+## DEC-053 — Production rewrite destination (2026-12-21)
+
+The owner supplied the live project origins and selected a static `frontend/vercel.json` rewrite to `https://sakamoto-project.vercel.app/api/*`, with the SPA fallback second. This replaces the environment-driven frontend routing configuration from DEC-052. Browser requests remain relative to `https://sakomoto-project-niit.vercel.app`. The backend scheduler and session settings from DEC-052 still apply.

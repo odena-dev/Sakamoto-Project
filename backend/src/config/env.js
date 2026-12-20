@@ -22,5 +22,16 @@ export function validateEnv(env = process.env) {
   if (!appOrigins.length || appOrigins.some(origin => {
     try { const url = new URL(origin); return url.origin !== origin || !['http:', 'https:'].includes(url.protocol) || (nodeEnv === 'production' && url.protocol !== 'https:'); } catch { return true; }
   })) throw new Error('APP_ORIGINS must list exact application origins; production requires HTTPS.');
-  return Object.freeze({ nodeEnv, port, mongoUri, mongoDbName, appOrigins, requestTimings:env.REQUEST_TIMINGS==='true', emailEnabled: env.EMAIL_DELIVERY_ENABLED === 'true', verificationEmailEnabled: env.VERIFICATION_EMAIL_ENABLED === 'true', emailRecipients: env.EMAIL_TEST_RECIPIENTS || '', paystackKey: env.PAYSTACK_SECRET_KEY || undefined, brevoKey: env.BREVO_API_KEY || undefined, brevoSender: env.BREVO_SENDER_EMAIL || undefined, blobToken: env.BLOB_READ_WRITE_TOKEN || undefined, googleClientId: env.GOOGLE_CLIENT_ID || undefined });
+  const cronSecret = env.CRON_SECRET || undefined;
+  if (cronSecret && !/^[A-Za-z0-9_-]{16,}$/.test(cronSecret)) {
+    throw new Error('CRON_SECRET must be at least 16 URL-safe characters.');
+  }
+  const emailEnabled = env.EMAIL_DELIVERY_ENABLED === 'true';
+  const emailRecipients = env.EMAIL_TEST_RECIPIENTS || '';
+  if (nodeEnv === 'production' && emailEnabled &&
+      (!cronSecret || !env.BREVO_API_KEY?.trim() || !env.BREVO_SENDER_EMAIL?.trim() ||
+       !emailRecipients.split(',').some(value => value.trim()))) {
+    throw new Error('Production email delivery requires CRON_SECRET, BREVO_API_KEY, BREVO_SENDER_EMAIL and EMAIL_TEST_RECIPIENTS.');
+  }
+  return Object.freeze({ nodeEnv, port, mongoUri, mongoDbName, appOrigins, cronSecret, requestTimings:env.REQUEST_TIMINGS==='true', emailEnabled, verificationEmailEnabled: env.VERIFICATION_EMAIL_ENABLED === 'true', emailRecipients, paystackKey: env.PAYSTACK_SECRET_KEY || undefined, brevoKey: env.BREVO_API_KEY || undefined, brevoSender: env.BREVO_SENDER_EMAIL || undefined, blobToken: env.BLOB_READ_WRITE_TOKEN || undefined, googleClientId: env.GOOGLE_CLIENT_ID || undefined });
 }

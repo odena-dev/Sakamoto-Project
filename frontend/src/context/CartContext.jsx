@@ -34,12 +34,14 @@ export const CartProvider = ({ children, accountId, authReady = true }) => {
       try {
         if (accountId) {
           await cart.initialize();
-        } else {
+        } else if (visibleGuest(guestRecord(localStorage)).length) {
           const menu = await requestMenu();
           if (active) {
             const items = await guestLock(()=>storeGuestChange(localStorage,current=>reconcileCart(current,menu)));
             if(active)setCartItems(items);
           }
+        } else if (active) {
+          setCartItems(current => current.length ? [] : current);
         }
         if(active){setCatalogueError('');setSyncing(false);}
       } catch(error) { if(active){setCatalogueError(error.message || 'Cart synchronization failed. Your saved cart is retained.');setSyncing(false);} }

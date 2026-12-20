@@ -124,3 +124,21 @@ Append significant approved product/design/technical changes with date, decision
 - Added an unselected dropdown for all 36 Nigerian states and the Federal Capital Territory. City or town stays free text and clears when the selected state changes.
 - Checkout prefills saved profile contact details and supplies browser autofill hints. Street address and optional instructions stay in place when the state changes.
 - Added API validation for the state list and checked parity with the form. Existing `Lagos State` requests remain compatible.
+
+## 2026-12-20 — Release readiness hardening
+
+- Updated the frontend lockfile and Blob SDK to resolve npm advisories. Removed undeclared CORS and unused form-body middleware from the same-origin JSON API. Clean installs, build, lint and both advisory audits passed.
+- Authenticate Paystack test-mode webhooks before connecting to Atlas. Added order ownership, webhook connection and same-origin response assertions. The isolated backend suite passed 56 tests.
+- Avoid a redundant catalogue fetch when the guest cart is empty. Verified one initial menu request, downstream cart behavior and checkout location regression on the production preview.
+- Recorded live Atlas, browser, Paystack, Blob and Brevo results and production release gates in [PROGRESS](PROGRESS.md). Deployment remains blocked.
+
+## 2026-12-20 — Vercel deployment preparation / DEC-052
+
+- Added an environment-configured same-origin Vercel rewrite and retained the SPA fallback and native Express entrypoint. Confirmed the prior CORS removal and manifest/lockfile parity.
+- Added the authenticated Vercel email schedule. The bounded handler awaits MongoDB claims and delivery outcomes, and concurrent automatic runs cannot retry a failed or uncertain delivery.
+- Added production cookie, reverse-proxy, webhook and schedule tests. Backend 60/60 tests, frontend lint and build passed. See [VERCEL_DEPLOYMENT](VERCEL_DEPLOYMENT.md) for configuration, test boundaries and remaining blockers.
+
+## 2026-12-21 — Production API rewrite / DEC-053
+
+- Configured the storefront’s static Vercel rewrite to the supplied production backend, ahead of the SPA fallback. Updated actual project URLs and rollout checks.
+- Frontend lint and build and all 60 backend tests passed locally. The live storefront still serves SPA HTML for API requests, and the backend returned HTTP 500. Production integration remains pending a healthy backend and deployment of the frontend rewrite.
