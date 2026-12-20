@@ -1,7 +1,8 @@
+import DishImage from "./DishImage";
 import { Link } from 'react-router-dom';
 import { Plus, Eye } from 'lucide-react';
 import { formatPrice } from '../data/foodData';
-import { useCart } from '../context/CartContext';
+import { useCart } from '../hooks/useCart';
 
 export default function FoodCard({ food }) {
   const { addToCart, syncing } = useCart();
@@ -9,7 +10,7 @@ export default function FoodCard({ food }) {
   return (
     <div className="food-card">
       <div className="food-card-img-wrapper">
-        <img src={food.image} alt={food.name} className="food-card-img" loading="lazy" />
+        <DishImage dishId={food.id} src={food.image} alt={food.name} className="food-card-img" loading="lazy" />
         <div className="food-card-badges">
           <span className="badge-category">{food.category}</span>
           

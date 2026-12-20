@@ -3,15 +3,10 @@ import { authRequest } from '../api/auth';
 import { reconcileCart } from './cartCatalogue';
 import { guestLock, guestRecord, visibleGuest, storeGuestChange } from './guestStore';
 import { AccountCart } from './accountCart';
-import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { CartContext } from '../hooks/useCart';
+import { useState, useEffect, useRef } from 'react';
 import { DELIVERY_FEE } from '../data/foodData';
 
-const CartContext = createContext();
-export const useCart = () => {
-  const context = useContext(CartContext);
-  if (!context) throw new Error('useCart must be used within a CartProvider');
-  return context;
-};
 export const CartProvider = ({ children, accountId, authReady = true }) => {
   const [cartItems, setCartItems] = useState(() => {
     if (accountId || !authReady) return [];
@@ -117,7 +112,7 @@ export const CartProvider = ({ children, accountId, authReady = true }) => {
       setCatalogueError('Your cart was updated. Review it before continuing.');
       return false;
     }
-    return success;
+    return success ? {revision:controller.current?.cart?.revision} : false;
   };
   // Hide the previous cart while rechecking a possibly changed browser session.
   const visibleItems=authReady?cartItems:[];

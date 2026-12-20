@@ -11,7 +11,8 @@ export function createDatabaseConnector(driver = mongoose) {
       pending = driver.connect(config.mongoUri, {
         dbName: config.mongoDbName,
         maxPoolSize: 5,
-        serverSelectionTimeoutMS: 5000,
+        // Allow slow Atlas discovery on local networks while keeping failures bounded.
+        serverSelectionTimeoutMS: 15000,
         bufferCommands: false,
         autoIndex: false,
         autoCreate: false,

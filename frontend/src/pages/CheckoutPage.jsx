@@ -1,20 +1,26 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { CreditCard, Landmark, Banknote, ShieldCheck, ArrowLeft, Check } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import {authRequest} from '../api/auth';
+import {useAuth} from '../hooks/useAuth';
+import { useState,useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { ShieldCheck, ArrowLeft } from 'lucide-react';
+import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../data/foodData';
+import { NIGERIAN_STATES } from '../data/nigerianStates';
 
 export default function CheckoutPage() {
-  const navigate = useNavigate();
-  const { cartItems, getSubtotal, deliveryFee, getTotal, clearCart, catalogueError, validateCart } = useCart();
+  const {user}=useAuth();
+  const [busy,setBusy]=useState(false);
+  const submitting=useRef(false);
+  const [checkoutId]=useState(()=>{const key=`sakamoto_checkout_${user.id}`;let value=sessionStorage.getItem(key);if(!value){value=crypto.randomUUID();sessionStorage.setItem(key,value);}return value;});
+  const { cartItems, getSubtotal, deliveryFee, getTotal, catalogueError, validateCart } = useCart();
 
   const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
+    fullName: user.name ?? '',
+    email: user.email ?? '',
+    phone: user.phone ?? '',
     address: '',
-    city: 'Lagos',
-    state: 'Lagos State',
+    city: '',
+    state: '',
     deliveryNotes: '',
     paymentMethod: 'card'
   });
@@ -35,10 +41,13 @@ export default function CheckoutPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
-    }
+    setFormData(prev => ({
+      ...prev,
+      [name]: value,
+      // A town entered for the previous state needs to be confirmed again.
+      ...(name === 'state' && prev.state && prev.state !== value ? { city: '' } : {}),
+    }));
+    setErrors(prev => ({ ...prev, [name]: '', ...(name === 'state' ? { city: '' } : {}) }));
   };
 
   const validateForm = () => {
@@ -50,13 +59,13 @@ export default function CheckoutPage() {
 
     if (!formData.email.trim()) {
       newErrors.email = 'Email address is required.';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       newErrors.email = 'Please enter a valid email address.';
     }
 
     if (!formData.phone.trim()) {
       newErrors.phone = 'Phone number is required for delivery contact.';
-    } else if (formData.phone.trim().length < 10) {
+    } else if (!/^[+0-9 ()-]{7,30}$/.test(formData.phone.trim())) {
       newErrors.phone = 'Please enter a valid phone number.';
     }
 
@@ -65,11 +74,11 @@ export default function CheckoutPage() {
     }
 
     if (!formData.city.trim()) {
-      newErrors.city = 'City is required.';
+      newErrors.city = 'Enter your city or town.';
     }
 
-    if (!formData.state.trim()) {
-      newErrors.state = 'State is required.';
+    if (!NIGERIAN_STATES.includes(formData.state)) {
+      newErrors.state = 'Select a Nigerian state or the Federal Capital Territory.';
     }
 
     setErrors(newErrors);
@@ -78,6 +87,7 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if(submitting.current)return;
 
     if (!validateForm()) {
       // Scroll to first error
@@ -85,45 +95,21 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!await validateCart()) return;
+    submitting.current=true;setBusy(true);
+    try {
+      const checked=await validateCart();if(!checked){submitting.current=false;setBusy(false);return;}
+      const delivery={...formData,notes:formData.deliveryNotes};delete delivery.deliveryNotes;delete delivery.paymentMethod;
+      const result=await authRequest('/orders/checkout',{method:'POST',body:{checkoutId,cartRevision:checked.revision,delivery}});
+      if(result.payment?.authorizationUrl)window.location.assign(result.payment.authorizationUrl);
+      else window.location.assign(`/orders/${result.order.id}`);
+    }catch(error){setErrors({submit:error.message});setBusy(false);submitting.current=false;}
 
-    // Generate unique order number
-    const orderNumber = 'SKM-' + Math.floor(100000 + Math.random() * 900000);
-    const orderDate = new Date().toLocaleString('en-NG', {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    });
-
-    const orderPayload = {
-      orderNumber,
-      orderDate,
-      customer: {
-        fullName: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
-        address: formData.address,
-        city: formData.city,
-        state: formData.state,
-        notes: formData.deliveryNotes
-      },
-      paymentMethod: formData.paymentMethod,
-      items: [...cartItems],
-      subtotal: getSubtotal(),
-      deliveryFee,
-      total: getTotal(),
-      estimatedTime: '30 - 45 Minutes'
-    };
-
-    // Clear active cart state
-    clearCart();
-
-    // Navigate to order confirmation page with order state
-    navigate('/confirmation', { state: { order: orderPayload } });
   };
 
   return (
     <div style={{ backgroundColor: '#FAF7F2', minHeight: '85vh', padding: '3rem 0 6rem 0' }}>
       <div className="container">
+        {errors.submit && <p role="alert">{errors.submit} <Link to="/orders">Check Orders</Link></p>}
         {catalogueError && <p role="alert">{catalogueError}</p>}
         {/* Header */}
         <div style={{ marginBottom: '2.5rem' }}>
@@ -164,6 +150,8 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     name="fullName"
+                    autoComplete="shipping name"
+                    maxLength={500}
                     className={`form-control ${errors.fullName ? 'is-invalid' : ''}`}
                     placeholder="e.g. Babatunde Sakamoto"
                     value={formData.fullName}
@@ -178,6 +166,8 @@ export default function CheckoutPage() {
                     <input
                       type="email"
                       name="email"
+                      autoComplete="shipping email"
+                      maxLength={500}
                       className={`form-control ${errors.email ? 'is-invalid' : ''}`}
                       placeholder="babatunde@example.ng"
                       value={formData.email}
@@ -191,6 +181,8 @@ export default function CheckoutPage() {
                     <input
                       type="tel"
                       name="phone"
+                      autoComplete="shipping tel"
+                      maxLength={30}
                       className={`form-control ${errors.phone ? 'is-invalid' : ''}`}
                       placeholder="+234 801 234 5678"
                       value={formData.phone}
@@ -215,10 +207,13 @@ export default function CheckoutPage() {
                 </h3>
 
                 <div className="form-group">
-                  <label className="form-label">Street Address *</label>
+                  <label className="form-label" htmlFor="delivery-address">Street Address *</label>
                   <input
                     type="text"
+                    id="delivery-address"
                     name="address"
+                    autoComplete="shipping address-line1"
+                    maxLength={500}
                     className={`form-control ${errors.address ? 'is-invalid' : ''}`}
                     placeholder="House/Apt Number, Street Name, Estate/District"
                     value={formData.address}
@@ -229,27 +224,41 @@ export default function CheckoutPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">City *</label>
-                    <input
-                      type="text"
-                      name="city"
-                      className={`form-control ${errors.city ? 'is-invalid' : ''}`}
-                      value={formData.city}
-                      onChange={handleChange}
-                    />
-                    {errors.city && <div className="invalid-feedback">{errors.city}</div>}
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label">State *</label>
-                    <input
-                      type="text"
+                    <label className="form-label" htmlFor="delivery-state">State *</label>
+                    <select
+                      id="delivery-state"
                       name="state"
+                      autoComplete="shipping address-level1"
                       className={`form-control ${errors.state ? 'is-invalid' : ''}`}
                       value={formData.state}
                       onChange={handleChange}
+                      aria-required="true"
+                      aria-invalid={Boolean(errors.state)}
+                      aria-describedby={errors.state ? 'delivery-state-error' : undefined}
+                    >
+                      <option value="" disabled>Select state</option>
+                      {NIGERIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}
+                    </select>
+                    {errors.state && <div id="delivery-state-error" className="invalid-feedback" role="alert">{errors.state}</div>}
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="delivery-city">City or town *</label>
+                    <input
+                      id="delivery-city"
+                      type="text"
+                      name="city"
+                      autoComplete="shipping address-level2"
+                      maxLength={500}
+                      className={`form-control ${errors.city ? 'is-invalid' : ''}`}
+                      placeholder="Enter city or town"
+                      value={formData.city}
+                      onChange={handleChange}
+                      aria-required="true"
+                      aria-invalid={Boolean(errors.city)}
+                      aria-describedby={errors.city ? 'delivery-city-error' : undefined}
                     />
-                    {errors.state && <div className="invalid-feedback">{errors.state}</div>}
+                    {errors.city && <div id="delivery-city-error" className="invalid-feedback" role="alert">{errors.city}</div>}
                   </div>
                 </div>
 
@@ -257,6 +266,7 @@ export default function CheckoutPage() {
                   <label className="form-label">Special Delivery Instructions (Optional)</label>
                   <textarea
                     name="deliveryNotes"
+                    maxLength={500}
                     className="form-control"
                     rows="2"
                     placeholder="e.g. Leave at security desk, call when arriving..."
@@ -266,102 +276,7 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Section 3: Payment Method Selection */}
-              <div style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: '4px',
-                border: '1px solid #E8E2D8',
-                padding: '2rem',
-                boxShadow: 'var(--shadow-subtle)'
-              }}>
-                <h3 style={{ fontSize: '1.2rem', fontFamily: "'Cinzel', serif", marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <span style={{ backgroundColor: '#121212', color: '#FFFFFF', width: '24px', height: '24px', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem' }}>3</span>
-                  Payment Option
-                </h3>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '1rem',
-                    border: formData.paymentMethod === 'card' ? '2px solid #C8102E' : '1px solid #E8E2D8',
-                    backgroundColor: formData.paymentMethod === 'card' ? 'rgba(200, 16, 46, 0.03)' : '#FFFFFF',
-                    borderRadius: '4px',
-                    cursor: 'pointer'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="card"
-                        checked={formData.paymentMethod === 'card'}
-                        onChange={handleChange}
-                      />
-                      <CreditCard size={20} color="#C8102E" />
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Debit / Credit Card</div>
-                        <div style={{ fontSize: '0.8rem', color: '#777777' }}>Mastercard, Visa, Verve (Simulated)</div>
-                      </div>
-                    </div>
-                    {formData.paymentMethod === 'card' && <Check size={18} color="#C8102E" />}
-                  </label>
-
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '1rem',
-                    border: formData.paymentMethod === 'bank' ? '2px solid #C8102E' : '1px solid #E8E2D8',
-                    backgroundColor: formData.paymentMethod === 'bank' ? 'rgba(200, 16, 46, 0.03)' : '#FFFFFF',
-                    borderRadius: '4px',
-                    cursor: 'pointer'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="bank"
-                        checked={formData.paymentMethod === 'bank'}
-                        onChange={handleChange}
-                      />
-                      <Landmark size={20} color="#121212" />
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Instant Bank Transfer</div>
-                        <div style={{ fontSize: '0.8rem', color: '#777777' }}>Direct account transfer upon delivery confirmation</div>
-                      </div>
-                    </div>
-                    {formData.paymentMethod === 'bank' && <Check size={18} color="#C8102E" />}
-                  </label>
-
-                  <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '1rem',
-                    border: formData.paymentMethod === 'cod' ? '2px solid #C8102E' : '1px solid #E8E2D8',
-                    backgroundColor: formData.paymentMethod === 'cod' ? 'rgba(200, 16, 46, 0.03)' : '#FFFFFF',
-                    borderRadius: '4px',
-                    cursor: 'pointer'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="cod"
-                        checked={formData.paymentMethod === 'cod'}
-                        onChange={handleChange}
-                      />
-                      <Banknote size={20} color="#4CAF50" />
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Cash on Delivery</div>
-                        <div style={{ fontSize: '0.8rem', color: '#777777' }}>Pay with cash or POS to courier rider</div>
-                      </div>
-                    </div>
-                    {formData.paymentMethod === 'cod' && <Check size={18} color="#C8102E" />}
-                  </label>
-                </div>
-              </div>
+              <div style={{padding:'2rem',background:'white',border:'1px solid #E8E2D8'}}><h3>Paystack test checkout</h3><p>Payment takes place on Paystack. Use test payment details only; no card data is collected here.</p></div>
 
             </div>
 
@@ -412,15 +327,15 @@ export default function CheckoutPage() {
 
               <div style={{ margin: '1.5rem 0', display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.82rem', color: '#666666', backgroundColor: '#FAF7F2', padding: '0.8rem', borderRadius: '4px' }}>
                 <ShieldCheck size={18} color="#4CAF50" style={{ flexShrink: 0 }} />
-                <span>Simulated Secure Ordering. No real payment charged.</span>
+                <span>Paystack test mode. Payment is confirmed only after server verification.</span>
               </div>
 
               <button
-                type="submit"
+                type="submit" disabled={busy}
                 className="btn btn-primary btn-full"
                 style={{ padding: '1.1rem', fontSize: '1rem' }}
               >
-                <span>Place Order • {formatPrice(getTotal())}</span>
+                <span>Continue to test payment • {formatPrice(getTotal())}</span>
               </button>
             </div>
 

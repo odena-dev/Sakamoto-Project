@@ -1,6 +1,7 @@
+import DishImage from "../components/DishImage";
 import { Link } from 'react-router-dom';
 import { Trash2, ArrowLeft, ArrowRight, ShoppingBag, Utensils } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../data/foodData';
 import QuantitySelector from '../components/QuantitySelector';
 
@@ -101,7 +102,7 @@ export default function CartPage() {
                 }}
               >
                 {/* Item Thumbnail */}
-                <img
+                <DishImage dishId={item.id}
                   src={item.image}
                   alt={item.name}
                   style={{

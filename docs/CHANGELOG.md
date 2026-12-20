@@ -70,3 +70,57 @@ Append significant approved product/design/technical changes with date, decision
 - Kept guest localStorage/legacy naira records and current cart styling; durable account-bound transfer IDs survive unknown outcomes, only acknowledged snapshots are consumed, later additions survive, and account data stays out of guest storage. Account switches discard late responses; focus/reload refreshes across devices. Added saving/failure/retry states while preserving add/remove feedback.
 - Synchronized API contracts, TDD, DECISIONS implementation notes, PLAN, AGENTS, README and PROGRESS. No dependency/lockfile, checkout/payment/admin implementation, provider, deployment or commit changes.
 - Verification: 44 isolated tests pass, frontend build passes, existing two lint errors remain. Real development MongoDB concurrency fixtures passed and were removed; browser fixture checks cover retry/network/two-device conflicts/logout/switch/two-tab transfer and retained public search, price/unavailability adjustment notices. Desktop/mobile screenshots inspected; CSS unchanged. Detailed limitations/evidence in PROGRESS.
+
+## 2026-12-08 — 06 admin menu / DEC-048
+
+- Added server-role-protected menu CRUD with soft removal, typed/whitelisted fields, immutable slugs and integer-kobo validation; branded /admin list/add/edit views and admin-only navigation. Owner confirmed dish category editing, separate category CRUD deferred; public filters include new categories.
+- Added public Vercel Blob integration through authorized bounded raw uploads and Sharp image decode/normalization. Server-only token; no persistent disk/image bytes in MongoDB. Live Blob configuration/access still pending private owner setup; no remote upload/provisioning or admin promotion performed.
+- Verified 47 isolated tests, frontend build, mocked-account browser create/edit/remove and mobile screenshots. Two existing lint findings remain. Updated contracts/setup/teaching docs and progress. No orders administration, checkout/payment, commit or deployment.
+
+
+## 2026-12-08 — Live Blob configuration check
+
+- Owner authorized a live access test. Token/store read-only listing passed; synthetic public image uploads were rejected for private/public access-mode mismatch. Public image flow remains blocked pending the correct public-store token. No successful URL, database/account changes, existing blob deletion, provisioning, commit or deployment.
+- Updated setup/progress documentation. Inspected existing verified-account-only admin promotion instructions in response to restricted /admin access; no role or verification changes made.
+
+## 2026-12-08 — Defence commerce sprint / DEC-049
+
+- Implemented pending checkout/hosted Paystack test flow, strict server verification and signed webhooks, transactional confirmation/cart reconciliation and safe retry. Replaced simulated browser success with persisted server state.
+- Added customer Orders/details and admin paid-only sequential fulfilment with unique durable receipt/dispatch/delivery events. Optional disabled-by-default Brevo worker supports conditional claims, definitive failures and manual handling of uncertain outcomes.
+- Verified 51 isolated tests, real MongoDB transaction/provider-mock fixtures with cleanup, hosted test initialization (no submitted payment), browser Orders/admin flows and frontend build. Existing two lint findings remain. Actual paid provider callback/public webhook/email and configured verified identity still require manual demonstration. No commit/deploy or role/verification bypass.
+
+## 2026-12-08 — Auth and email integration follow-up / DEC-050
+
+- Verified matching loaded Google client IDs and rendered live Google sign-in; enabled local email settings with owner-designated recipient privately.
+- Connected signup verification to shared branded Brevo delivery; added accurate failure/uncertain status UX. Order emails send after transaction commit through durable event claims. Added mock tests and an explicit disposable live auth smoke script; increased bounded Atlas discovery timeout for local stability.
+- Live auth/session smoke passed; 53 isolated tests and frontend build passed. Brevo reads rejected with 403 and live transactional send with 401; no delivered emails claimed. Paystack hosted test initialization succeeded, but browser security verification prevented completing payment. No production data changes, identity/role bypass, commit or deployment.
+
+
+## 2026-12-08 — Corrected Brevo key retest
+
+- Confirmed private key load and outbound api-key header match. Authorized recipient test returned 401 unauthorized with an explicit unrecognized-IP error; Brevo IP allowlisting is the current external blocker. Restarted backend watcher for the corrected environment; no application logic, credentials, commits or deployment changed.
+
+
+## 2026-12-08 — Brevo live acceptance verified
+
+- Correct api-key header and HTTP 201/message ID confirmed after authorization changes. Existing account received a legitimate verification-link send; three clearly labelled synthetic order-email templates accepted with duplicate suppression. Only temporary template order/events removed; no successful payment or inbox delivery claimed. Progress/setup docs synchronized; no application code, commit or deployment change.
+
+## 2026-12-08 — Critical latency and payment recovery fixes
+
+- Added safe timing/query-count diagnostics; measured Atlas cold/warm reuse, hashing and external latency. Removed email provider waits from auth/order requests using durable jobs and a separate local worker; added queue lookup indexes and fixed development watch shutdown.
+- Coalesced session reads, removed redundant cart read/upsert and dummy hash, parallelized rate counters. Added immediate submit locks/timeouts and retryable verification-link handling; fixed StrictMode duplicate payment callback requests.
+- Origin-correct Paystack callbacks, persisted-paid fast path, failed-order URL protection and guarded same-reference recovery for provider-confirmed absent initialization. Recovered the actual pending attempt to hosted-ready while retaining pending status.
+- 54 isolated tests, MongoDB transaction/retry fixtures, live auth smoke, browser request-count/redirect/verification checks and production build pass. Existing two lint errors remain. No real card payment, commit, deployment or security bypass.
+
+## 2026-12-20 — Customer and administration UI refinement
+
+- Aligned authentication, email verification, profile and admin screens with existing Sakamoto typography, panels, forms and colours. Added password visibility, initials avatars and accessible account navigation with a readable Sign Out action.
+- Refined order lists, receipts, verified confirmation and unpaid recovery views. Kept full SKM references in details, separated payment and fulfilment and added the four-step progress indicator.
+- Repaired the exact obsolete shrimp tempura image in the frontend, added shared image fallback handling and made existing footer contacts clickable. Retained catalogue data, API contracts and the shopping flow.
+- Cleared both baseline frontend lint errors. Production build, 54 backend tests, local auth and MongoDB transaction smoke tests passed. Browser checks covered desktop, tablet and mobile. Paystack test initialization passed but a hosted HTTP 403 challenge prevented completing payment. See [PROGRESS](PROGRESS.md) for screenshots, test boundaries and manual checks. No deployment.
+
+## 2026-12-20 — Checkout delivery location / DEC-051
+
+- Added an unselected dropdown for all 36 Nigerian states and the Federal Capital Territory. City or town stays free text and clears when the selected state changes.
+- Checkout prefills saved profile contact details and supplies browser autofill hints. Street address and optional instructions stay in place when the state changes.
+- Added API validation for the state list and checked parity with the form. Existing `Lagos State` requests remain compatible.

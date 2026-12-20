@@ -142,3 +142,26 @@ Owner confirmed both choices before implementation, and explicitly selected saka
 Owner explicitly requested account cart persistence/synchronization. Existing approved layout, stable dish IDs and sessions remain unchanged. Routine implementation choices within this scope: one atomic revision-conditioned cart-document update includes the merge receipt; unique user index is a prerequisite; a payload fingerprint rejects merge-ID reuse with different items; X-Cart-Account rejects requests left over from a different browser identity. Limits are 100 distinct lines and quantities 1–999. Prices are always server-resolved integer kobo; optional browser quotes only support adjustment notices.
 
 Guest localStorage retains its key and naira values, supports old arrays and upgrades on write to a versioned durable transfer record. Web Locks coordinate tabs; uncertain merges remain reserved for the initiating account until acknowledged/retried. Account data is stored only in MongoDB and the active UI, refreshed on focus/reload rather than through real-time push. Full-cart revision conflicts require review instead of silent overwrite. These implement DEC-035/036, not new payment, account-linking or checkout policies. API_CONTRACTS/TDD/README/AGENTS/PLAN synchronized; no new dependencies, commits or deployments.
+
+## DEC-048 — Admin categories and image transport (2026-12-08)
+
+Owner approved retaining an editable category field per dish and deferring separate category CRUD. Owner confirmed a public Blob store exists and will configure access locally; no token requested/exposed and live access is not yet verified. Implements adopted DEC-025/approved DEC-026: server-authorized raw binary uploads with 3 MiB limit, actual image decoding/normalization using Sharp and public Vercel Blob SDK storage. Routine safeguards: single frame, 16 megapixel decoded limit, random paths, metadata stripped, no persistent local files. Existing HTTPS image URLs remain editable to preserve original catalogue assets. No orders administration, provider provisioning or deployment included. API_CONTRACTS/TDD/README/PROGRESS synchronized.
+
+## DEC-049 — Defence sprint authorization (2026-12-08)
+
+Owner explicitly authorized consecutive milestones 07–10, prioritizing stable local end-to-end demonstration while preserving authorization, verified identity and real provider verification. Existing test-payment/immutable-snapshot/sequential fulfilment/email-event decisions remain in force. No individual milestone approval pauses, commits, pushes or deployment. Implementation uses Atlas multi-document transactions, checkout idempotency keys, indexed durable notifications and per-cart-line addition provenance; no new dependencies. Optional Brevo unavailable: queue events and expose an explicit opted-in development worker rather than blocking commerce or claiming delivery. No verification bypass or account promotion. Current Paystack legacy raw-body HMAC supported; newer signature migration remains release work.
+
+## DEC-050 — Enable and verify configured auth/email integrations (2026-12-08)
+
+Owner explicitly authorized live integration testing, Brevo transactional email and signup-verification delivery, superseding DEC-046's disabled-real-delivery restriction. Owner designated a controlled recipient privately; its address stays in ignored .env, not repository documentation. Implemented shared bounded Brevo delivery, explicit local email/verification enable flags and recipient allowlist. Signup uses the existing hashed one-use token/link flow; paid/fulfilment events send after transaction commit with durable conditional claims. Provider rejection never verifies an email, confirms a payment or rolls back commerce. No admin/identity bypass or automatic email retry on uncertain outcomes.
+
+## 2026-12-08 — Critical-fix implementation notes
+
+Owner requested eliminating blocking email delays while preserving security/data. Existing durable event/explicit worker design is extended to signup verification and a separate local-process worker; no paid scheduling or serverless background promise introduced. Provider-unknown initialization recovery reuses the same reference only after explicit absence; no new paid-state default, auth/linking policy, role or production deployment decision changed.
+
+## DEC-051 — Checkout delivery location (2026-12-20)
+
+- **Approved** by the owner’s final checkout location request. Checkout offers all 36 Nigerian states and the Federal Capital Territory, with an unselected placeholder.
+- City or town remains free text because the repository has no reliable local city dataset. Changing an already selected state clears the city. The form reuses saved profile contact details and supplies native browser address autofill hints.
+- The checkout API validates the state and the required city string. It retains the previous literal `Lagos State` for compatibility with existing request fingerprints. The form and API each bundle the state list to support independent builds, with a regression test requiring identical lists.
+- Affected references include PRD §07, VDB §06, TDD §06 and API_CONTRACTS. Stored delivery snapshots keep their original values.

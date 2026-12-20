@@ -1,0 +1,9 @@
+import {timed} from '../middleware/timings.js';
+import {HttpError} from '../middleware/errors.js';
+import {createHmac,timingSafeEqual} from 'node:crypto';
+export function validSignature(raw,signature,key){if(!key||!Buffer.isBuffer(raw)||typeof signature!=='string'||!/^[a-f0-9]{128}$/.test(signature))return false;return timingSafeEqual(Buffer.from(createHmac('sha512',key).update(raw).digest('hex')),Buffer.from(signature));}
+export function validatePayment(data,payment){if(data?.domain!=='test'||data.reference!==payment.reference||data.amount!==payment.expectedAmountKobo||data.currency!=='NGN')throw new HttpError(409,'PAYMENT_MISMATCH','Payment details require manual review.');return data.status;}
+export function createPaystack(key){
+ async function call(path,body){if(!key?.startsWith('sk_test_'))throw new HttpError(503,'PAYMENT_NOT_CONFIGURED','Paystack test mode is not configured.');try{const response=await timed('paystack',()=>fetch(`https://api.paystack.co${path}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(10000)}));const result=await response.json();if(!response.ok||!result.status){if(!body&&[400,404].includes(response.status)&&/transaction(?: reference)? not found/i.test(result.message??''))throw new HttpError(404,'PAYMENT_NOT_FOUND','Paystack has no transaction for this reference.');throw new Error('Provider failure');}return result.data;}catch(error){if(error instanceof HttpError)throw error;throw new HttpError(503,'PAYMENT_UNAVAILABLE','Payment provider unavailable. Verify this attempt before retrying.');}}
+ return {initialize:body=>call('/transaction/initialize',body),verify:reference=>call(`/transaction/verify/${encodeURIComponent(reference)}`)};
+}

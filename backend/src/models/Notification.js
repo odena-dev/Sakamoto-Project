@@ -5,5 +5,6 @@ const schema=new Schema({
   attempts:{...integer(),default:0}, claimedAt:Date, sentAt:Date,
   providerMessageId:String,
 },options);
+schema.index({state:1,createdAt:1});
 schema.index({order:1,event:1},{unique:true});
 export default model('Notification',schema,'notifications');

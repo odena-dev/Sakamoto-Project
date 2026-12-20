@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthContext } from './authContext';
-import { authRequest } from '../api/auth';
+import { authRequest,invalidateIdentity } from '../api/auth';
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -30,11 +30,12 @@ export default function AuthProvider({ children }) {
   }, []);
   useEffect(() => {
     let active = true;
-    let pending = false;
+    let pending = false;let lastCheck=0;
     const check = async () => {
       if (pending || document.hidden || changingAccount.current) return;
       const version = ++generation.current;
-      pending = true;
+      if(Date.now()-lastCheck<750)return;lastCheck=Date.now();
+      invalidateIdentity();pending = true;
       setStatus('loading');
       try {
         const result = await authRequest('/me');

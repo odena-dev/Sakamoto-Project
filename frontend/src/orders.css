@@ -1,0 +1,93 @@
+.orders-toolbar, .order-pair, .order-badges, .order-heading, .order-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  flex-wrap: wrap;
+}
+.orders-toolbar { margin-bottom: 2rem; }
+.order-row, .order-overview { margin-bottom: 1.25rem; padding-block: 1.5rem; }
+.order-heading, .order-badges { justify-content: flex-start; gap: .55rem; }
+.order-heading strong { font-size: 1.12rem; letter-spacing: .03em; }
+.order-heading time { font-size: .85rem; color: var(--color-text-muted); }
+.order-summary, .order-progress, .payment-options, .receipt-charges, .delivery-notes {
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+.order-summary { gap: 1rem 2rem; font-size: .93rem; }
+.order-summary > div { flex: 1 1 18rem; }
+.order-summary > strong { font-size: 1.1rem; }
+.order-empty, .confirmation-title { text-align: center; }
+.order-empty { padding-block: 4rem; }
+.order-empty h2, .confirmation-title h1 { margin: .6rem 0; }
+.order-empty p, .confirmation-title p, .payment-options > p { color: var(--color-text-muted); }
+.order-empty .btn { margin-top: 1.5rem; }
+.order-empty > svg, .confirmation-title > svg { color: var(--color-primary); }
+.confirmation-title.success > svg { color: #286143; }
+.confirmation-title { margin-bottom: 2rem; }
+.order-detail > .ui-link { margin-bottom: .85rem; }
+.order-detail > :is(h1,h2) { margin-bottom: 1.75rem; }
+.order-detail > .ui-actions, .order-overview > .ui-actions { justify-content: center; }
+.order-detail .ui-actions .btn { font-size: .86rem; padding-inline: 1.15rem; }
+.order-progress { display: flex; list-style: none; padding-top: 1.5rem; }
+.order-progress li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .6rem;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  font-size: .85rem;
+  text-align: center;
+}
+.order-progress li + li::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--color-border);
+}
+.order-progress span {
+  display: grid;
+  height: 32px;
+  width: 32px;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: white;
+  z-index: 1;
+}
+.order-progress .reached span, .order-progress li.reached::before {
+  color: white;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.order-progress .reached { color: var(--color-dark); }
+.order-progress [aria-current] { color: var(--color-primary-dark); font-weight: 800; }
+.receipt-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; font-size: .92rem; }
+.receipt-side { display: grid; gap: 1.25rem; min-width: 0; }
+.receipt-side p { margin-top: .25rem; }
+.receipt-grid small { display: block; color: var(--color-text-muted); font-size: .82rem; }
+.receipt-side small { margin-top: .75rem; font-weight: 600; }
+.order-items > .order-pair { margin-block: 1rem; }
+.order-items .order-pair > div { flex: 1 1 9rem; }
+.receipt-charges { display: grid; gap: .6rem; }
+.receipt-total { margin-top: .5rem; border-top: 1px dashed var(--color-border); padding-top: 1rem; font-weight: 800; font-size: 1.2rem; }
+.receipt-total strong { color: var(--color-primary); }
+@media (max-width: 760px) {
+  .receipt-grid { grid-template-columns: 100%; }
+  .order-summary > div { flex-basis: 100%; }
+  .orders-toolbar { margin-bottom: 1.35rem; }
+  .order-heading { gap: .2rem .6rem; }
+}
+@media (max-width: 540px) {
+  .order-progress { flex-direction: column; gap: 1rem; }
+  .order-progress li { flex-direction: row; gap: .8rem; }
+  .order-progress li + li::before { height: 1rem; width: 2px; top: -1rem; left: 15px; }
+  .order-summary { gap: .7rem; }
+}

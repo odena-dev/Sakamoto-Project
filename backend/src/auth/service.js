@@ -3,9 +3,10 @@ import { HttpError } from '../middleware/errors.js';
 import { hashPassword, checkPassword, randomToken, tokenHash } from './security.js';
 
 // Raw verification tokens exist only while constructing a delivery link, never in storage/logs/responses.
-export function createAuthService({ users = User, verifyGoogle, origin, deliverVerification = async () => ({ status: 'disabled' }) }) {
-  let dummyHash;
+export function createAuthService({ users = User, verifyGoogle, origin, queueVerification, deliverVerification = async () => ({ status: 'disabled' }) }) {
+  const dummyHash = '$2b$12$LuKEP7jCuMNY7RccNsgNguGPOU0LsDZbTH4p73Em8BZKiCDZHF0Bi';
   async function verification(user) {
+    if(queueVerification)return queueVerification(user);
     const token = randomToken();
     await users.updateOne({ _id: user._id }, { $set: {
       verificationTokenHash: tokenHash(token), verificationExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -25,7 +26,7 @@ export function createAuthService({ users = User, verifyGoogle, origin, deliverV
     },
     async login({ email, password }) {
       const user = await users.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash');
-      const fallbackHash = await (dummyHash ??= hashPassword('Dummy-Unused-Password-123!'));
+      const fallbackHash = dummyHash;
       const valid = await checkPassword(password, user?.passwordHash || fallbackHash);
       if (!user?.passwordHash || !valid) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
       return user;
@@ -51,7 +52,7 @@ export function createAuthService({ users = User, verifyGoogle, origin, deliverV
       if (!/^[a-f0-9]{64}$/.test(token)) throw new HttpError(400, 'VERIFICATION_INVALID', 'Verification link is invalid or expired.');
       const user = await users.findOneAndUpdate({ verificationTokenHash: tokenHash(token), verificationExpiresAt: { $gt: new Date() } }, {
         $set: { emailVerifiedAt: new Date() }, $unset: { verificationTokenHash: '', verificationExpiresAt: '' },
-      }, { new: true, runValidators: true });
+      }, { returnDocument: 'after', runValidators: true });
       if (!user) throw new HttpError(400, 'VERIFICATION_INVALID', 'Verification link is invalid or expired.');
       return user;
     },

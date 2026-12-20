@@ -2,13 +2,18 @@ import AccountMenu from './AccountMenu';
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ShoppingBag, Menu as MenuIcon, X, Utensils } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart } from '../hooks/useCart';
 
 export default function Navbar() {
+  const location = useLocation();
+  // Each navigation closes both disclosures, including browser back/forward.
+  return <Header key={location.key} location={location} />;
+}
+
+function Header({ location }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { getItemCount } = useCart();
-  const location = useLocation();
   const cartCount = getItemCount();
 
   useEffect(() => {
@@ -22,11 +27,6 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  // Close mobile menu on route change
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location]);
 
   return (
     <header
@@ -160,7 +160,7 @@ export default function Navbar() {
           </Link>
         </nav>
 
-        <AccountMenu />
+        <AccountMenu closeDrawer={() => setMobileMenuOpen(false)} />
         {/* Mobile Hamburger Button */}
         <div className="mobile-toggle" style={{ display: 'none' }}>
           <button

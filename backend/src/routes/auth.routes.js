@@ -1,3 +1,5 @@
+import {verificationQueue} from '../services/email-worker.js';
+import {verificationDelivery} from '../services/brevo.js';
 import { authIndexGuard } from '../auth/indexes.js';
 import { Router } from 'express';
 import { createAuthService } from '../auth/service.js';
@@ -10,7 +12,7 @@ import User from '../models/User.js';
 export function createAuthRouter({ config, connect, service, limiter = authRateLimit(), sessionGuard, sessionIssuer = issueSession, sessionRevoker = revokeSession, users = User, indexGuard = authIndexGuard() }) {
   config = { ...config, appOrigins: config.appOrigins ?? ['http://localhost:5173', 'http://127.0.0.1:5173'] };
   const router = Router();
-  const auth = service ?? createAuthService({ verifyGoogle: createGoogleVerifier(config.googleClientId), origin: config.appOrigins[0] });
+  const auth = service ?? createAuthService({ verifyGoogle: createGoogleVerifier(config.googleClientId), origin: config.appOrigins[0], deliverVerification: verificationDelivery(config), queueVerification: verificationQueue(config) });
   const guard = sessionGuard ?? requireSession(config);
   router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.get('/auth/csrf', (req, res) => {
@@ -56,7 +58,7 @@ export function createAuthRouter({ config, connect, service, limiter = authRateL
   router.patch('/me', guard, async (req, res) => {
     validFields(req.body, ['name','phone']);
     const changes = Object.fromEntries(Object.entries(req.body).map(([key,value]) => [key,value.trim()]));
-    const user = await users.findByIdAndUpdate(req.user._id, { $set: changes }, { new: true, runValidators: true });
+    const user = await users.findByIdAndUpdate(req.user._id, { $set: changes }, { returnDocument: 'after', runValidators: true });
     res.json({ user: publicUser(user) });
   });
   return router;

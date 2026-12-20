@@ -34,7 +34,7 @@ On sign-in, merge guest and account quantities by dish ID once, revalidate again
 Support email/password registration and Google sign-in. DEC-044 (2026-12-07) requires verified email before checkout; unverified users may still browse and manage their cart. Browsing and cart actions remain public; checkout requires authentication and resumes after sign-in. The account menu shows Profile, Orders and sign out; no Settings page. Customers can view and edit name and contact details; email remains tied to verified identity. Payment references and receipts are visible through Orders, never raw card details or CVVs.
 
 ## 07 Checkout and payment
-Collect full name, email, phone, street address, city, state and optional delivery instructions. Keep NGN, a provisional ₦2,000 delivery fee and 30–45 minute estimate as demo defaults. Show the itemized total before redirecting to Paystack test checkout.
+Collect full name, email, phone, street address, city or town, Nigerian state or the Federal Capital Territory, and optional delivery instructions. Keep NGN, a provisional ₦2,000 delivery fee and 30–45 minute estimate as demo defaults. Show the itemized total before redirecting to Paystack test checkout.
 
 Create a pending order before payment. Only server-verified successful payment marks it paid and starts fulfilment at Confirmed. Pending or failed payment never shows a success confirmation; allow verification or safe retry without losing the cart. Clear purchased items only after verified success.
 

@@ -50,6 +50,6 @@ Returning customer: Account menu → Profile or Orders → Order Detail. Show pa
 Administrator: Sign in → `/admin` → Menu or Orders → edit/deactivate dish or advance paid order to next status.
 
 ## 06 Interaction guidance
-Keep current header, menu cards and checkout layout. Display cart merge adjustments (removed items, changed prices) before payment. Use loading, error and empty states; preserve inputs where possible. Clearly label test payments; omit cancellation/refund controls. Admin tables adapt to mobile.
+Keep current header, menu cards and checkout layout. In Delivery Destination, show an unselected state dropdown and a city or town text field (DEC-051). Display cart merge adjustments (removed items, changed prices) before payment. Use loading, error and empty states; preserve inputs where possible. Clearly label test payments; omit cancellation/refund controls. Admin tables adapt to mobile.
 
 Screen inventory and states are planned, not completed wireframes. See [PRD](PRD.md) and [TDD](TDD.md) V1.1 for shared rules.

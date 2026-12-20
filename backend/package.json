@@ -13,13 +13,18 @@
     "seed:menu": "node scripts/seed-menu.js",
     "setup:auth": "node scripts/auth-indexes.js",
     "admin:promote": "node scripts/promote-admin.js",
-    "setup:cart": "node scripts/cart-indexes.js"
+    "setup:cart": "node scripts/cart-indexes.js",
+    "setup:commerce": "node scripts/commerce-indexes.js",
+    "email:send": "node scripts/send-notifications.js",
+    "smoke:commerce": "node scripts/smoke-commerce.js"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "google-auth-library": "^11.4.0",
     "helmet": "^8.3.0",
-    "mongoose": "^9.13.2"
+    "mongoose": "^9.13.2",
+    "sharp": "^0.35.6"
   }
 }

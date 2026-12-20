@@ -1,3 +1,8 @@
+import {OrdersPage,OrderDetail} from './pages/OrdersPage';
+import './account.css';
+import './orders.css';
+import './admin.css';
+import {AdminLayout,AdminMenuList,AdminDishForm} from './pages/AdminMenuPage';
 import AuthProvider from './context/AuthProvider';
 import RequireAccount from './components/RequireAccount';
 import AccountPage from './pages/AccountPage';
@@ -15,7 +20,7 @@ import MenuPage from './pages/MenuPage';
 import FoodDetailPage from './pages/FoodDetailPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
-import ConfirmationPage from './pages/ConfirmationPage';
+
 
 // Scroll to top automatically on route change
 function ScrollToTop() {
@@ -38,17 +43,20 @@ export default function App() {
           <Navbar />
           <main style={{ flexGrow: 1 }}>
             <Routes>
+              <Route path="/admin" element={<AdminLayout />}><Route index element={<AdminMenuList />} /><Route path="orders" element={<OrdersPage admin />} /><Route path="orders/:id" element={<OrderDetail admin />} /><Route path="new" element={<AdminDishForm key="new" />} /><Route path=":id/edit" element={<AdminDishForm key="edit" />} /></Route>
               <Route path="/login" element={<AccountPage key="login" />} />
               <Route path="/register" element={<AccountPage key="register" register />} />
               <Route path="/profile" element={<RequireAccount><ProfilePage /></RequireAccount>} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
-              <Route path="/orders" element={<RequireAccount><section className="container" style={{ padding: '3rem' }}><h1>Orders</h1><p>Order history will be available in the Orders milestone.</p></section></RequireAccount>} />
+              <Route path="/orders" element={<RequireAccount><OrdersPage /></RequireAccount>} />
+              <Route path="/orders/:id" element={<RequireAccount><OrderDetail /></RequireAccount>} />
+
               <Route path="/" element={<HomePage />} />
               <Route path="/menu" element={<MenuPage />} />
               <Route path="/menu/:id" element={<FoodDetailPage />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<RequireAccount verified><CheckoutPage /></RequireAccount>} />
-              <Route path="/confirmation" element={<ConfirmationPage />} />
+              <Route path="/confirmation" element={<RequireAccount><OrderDetail callback /></RequireAccount>} />
             </Routes>
           </main>
           <Footer />

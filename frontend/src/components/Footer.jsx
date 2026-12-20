@@ -101,11 +101,11 @@ export default function Footer() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.9rem', color: '#A0A0A0' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Phone size={18} style={{ color: '#C8102E', flexShrink: 0 }} />
-                <span>+223 9072179149</span>
+                <a className="footer-contact" href="tel:+2239072179149">+223 9072179149</a>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Mail size={18} style={{ color: '#C8102E', flexShrink: 0 }} />
-                <span>orders@sakamoto.ng</span>
+                <a className="footer-contact" href="mailto:orders@sakamoto.ng">orders@sakamoto.ng</a>
               </div>
             </div>
           </div>

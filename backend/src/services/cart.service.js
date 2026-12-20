@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import Cart from '../models/Cart.js';
 import MenuItem from '../models/MenuItem.js';
 import { HttpError } from '../middleware/errors.js';
@@ -31,7 +32,7 @@ export function reconcileItems(items, menu) {
   }
   return { items: kept, adjustments };
 }
-const sameItems = (a, b) => JSON.stringify(a.map(item => [item.menuItem, item.quantity, item.unitPriceKobo])) === JSON.stringify(b.map(item => [item.menuItem, item.quantity, item.unitPriceKobo]));
+const sameItems = (a, b) => JSON.stringify(a.map(item => [item.menuItem, item.quantity, item.unitPriceKobo,item.lineId,item.addedTotal])) === JSON.stringify(b.map(item => [item.menuItem, item.quantity, item.unitPriceKobo,item.lineId,item.addedTotal]));
 const conflict = () => new HttpError(409, 'REVISION_CONFLICT', 'Your cart changed elsewhere. The latest cart has been loaded; review it and retry your change.');
 function replayAdjustments(receipt, current, menu) {
   const byId = new Map(menu.map(item => [item._id, item]));
@@ -46,6 +47,8 @@ function replayAdjustments(receipt, current, menu) {
 
 export function createCartService({ carts = Cart, menuItems = MenuItem } = {}) {
   async function ensure(user) {
+    const existing=await carts.findOne({user}).lean();
+    if(existing)return existing;
     try { await carts.updateOne({ user }, { $setOnInsert: { items: [], revision: 0, processedMergeIds: [], processedMerges: [] } }, { upsert: true }); }
     catch (error) { if (error.code !== 11000) throw error; }
     return carts.findOne({ user }).lean();
@@ -92,6 +95,7 @@ export function createCartService({ carts = Cart, menuItems = MenuItem } = {}) {
           if (!reconciled.adjustments.some(item => item.menuItemId === adjustment.menuItemId && item.reason === adjustment.reason)) reconciled.adjustments.push(adjustment);
         }
       }
+      for(const item of reconciled.items){const old=doc.items.find(line=>line.menuItem===item.menuItem);item.lineId=old?.lineId??randomUUID();item.addedTotal=old?(old.addedTotal??old.quantity)+Math.max(0,item.quantity-old.quantity):item.quantity;}
       // Validate money before the write, never after committing unsupported totals.
       response({ ...doc, items: reconciled.items }, menu);
       const newMerge = merge && !alreadyMerged;

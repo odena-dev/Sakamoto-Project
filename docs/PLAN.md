@@ -19,3 +19,5 @@ Baseline: V1.1, 2026-12-07, with repository amendment DEC-041. This is an execut
 | 11 | Release validation | End-to-end negative tests, security checks, Vercel configuration and authorized deployment |
 
 After each milestone: review diff, run tests, reproduce manually, teach back, update PROGRESS, approve a commit, then continue. For payment stage, defer email delivery to stage 10; document that intermediate gap, don't claim complete PRD acceptance until stage 10. Do not assume provider accounts or credentials exist.
+
+Defence sprint amendment (DEC-049): owner authorized milestones 07–10 consecutively. Their implementation/check evidence and external-service limitations are recorded in PROGRESS; original individual approval gates were waived for this sprint only. No release/deployment authorization.

@@ -9,21 +9,22 @@ export function authRateLimit(Model = AuthRateLimit) {
     const bucket = Math.floor(Date.now() / windowMs);
     const keys = [`ip:${req.ip}`];
     if (typeof req.body?.email === 'string') keys.push(`email:${req.body.email.trim().toLowerCase()}`);
-    for (const key of keys) {
+    const counters=await Promise.all(keys.map(async key=>{
       const _id = tokenHash(`${bucket}:${key}`);
       let counter;
       try {
         counter = await Model.findOneAndUpdate({ _id }, {
           $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 2) * windowMs) },
-        }, { upsert: true, new: true });
+        }, { upsert: true, returnDocument: 'after' });
       } catch (error) {
         if (error.code !== 11000) throw error;
-        counter = await Model.findOneAndUpdate({ _id }, { $inc: { count: 1 } }, { new: true });
+        counter = await Model.findOneAndUpdate({ _id }, { $inc: { count: 1 } }, { returnDocument: 'after' });
       }
-      if (!counter || counter.count > 30) {
-        res.set('Retry-After', String(Math.ceil(((bucket + 1) * windowMs - Date.now()) / 1000)));
-        throw new HttpError(429, 'RATE_LIMITED', 'Too many authentication attempts. Try again later.');
-      }
+      return counter;
+    }));
+    if(counters.some(counter=>!counter||counter.count>30)){
+      res.set('Retry-After',String(Math.ceil(((bucket+1)*windowMs-Date.now())/1000)));
+      throw new HttpError(429,'RATE_LIMITED','Too many authentication attempts. Try again later.');
     }
     next();
   };

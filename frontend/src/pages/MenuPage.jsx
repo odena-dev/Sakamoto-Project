@@ -124,7 +124,7 @@ export default function MenuPage() {
                 <SlidersHorizontal size={16} />
                 <span>Category:</span>
               </div>
-              {CATEGORIES.map(cat => (
+              {[...new Set([...CATEGORIES, ...(request.data ?? []).map(food => food.category)])].map(cat => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}

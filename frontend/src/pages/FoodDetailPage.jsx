@@ -1,10 +1,11 @@
+import DishImage from "../components/DishImage";
 import { useMenu } from '../hooks/useMenu';
 import MenuRequestState from '../components/MenuRequestState';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Clock, Flame, ShieldCheck } from 'lucide-react';
 import { formatPrice } from '../data/foodData';
-import { useCart } from '../context/CartContext';
+import { useCart } from '../hooks/useCart';
 import QuantitySelector from '../components/QuantitySelector';
 
 export default function FoodDetailPage() {
@@ -77,7 +78,7 @@ export default function FoodDetailPage() {
             minHeight: '400px',
             maxHeight: '550px'
           }}>
-            <img
+            <DishImage dishId={food.id}
               src={food.image}
               alt={food.name}
               style={{

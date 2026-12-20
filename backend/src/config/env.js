@@ -22,5 +22,5 @@ export function validateEnv(env = process.env) {
   if (!appOrigins.length || appOrigins.some(origin => {
     try { const url = new URL(origin); return url.origin !== origin || !['http:', 'https:'].includes(url.protocol) || (nodeEnv === 'production' && url.protocol !== 'https:'); } catch { return true; }
   })) throw new Error('APP_ORIGINS must list exact application origins; production requires HTTPS.');
-  return Object.freeze({ nodeEnv, port, mongoUri, mongoDbName, appOrigins, googleClientId: env.GOOGLE_CLIENT_ID || undefined });
+  return Object.freeze({ nodeEnv, port, mongoUri, mongoDbName, appOrigins, requestTimings:env.REQUEST_TIMINGS==='true', emailEnabled: env.EMAIL_DELIVERY_ENABLED === 'true', verificationEmailEnabled: env.VERIFICATION_EMAIL_ENABLED === 'true', emailRecipients: env.EMAIL_TEST_RECIPIENTS || '', paystackKey: env.PAYSTACK_SECRET_KEY || undefined, brevoKey: env.BREVO_API_KEY || undefined, brevoSender: env.BREVO_SENDER_EMAIL || undefined, blobToken: env.BLOB_READ_WRITE_TOKEN || undefined, googleClientId: env.GOOGLE_CLIENT_ID || undefined });
 }
