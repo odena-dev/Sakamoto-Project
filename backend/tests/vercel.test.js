@@ -5,6 +5,7 @@ import { createServer, request } from 'node:http';
 import test from 'node:test';
 import { createApp } from '../src/app.js';
 import { validateEnv } from '../src/config/env.js';
+import { cookieSettings } from '../src/auth/security.js';
 
 const frontend = 'https://shop.example.test';
 const cronSecret = 'fixture-only-scheduler-secret';
@@ -20,6 +21,38 @@ async function serve(t, server) {
   await once(server, 'listening');
   return `http://127.0.0.1:${server.address().port}`;
 }
+
+test('Vercel production requires explicit HTTPS origins and cannot inherit development cookies', async t => {
+  const env = {
+    VERCEL_ENV: 'production', NODE_ENV: 'development',
+    MONGODB_URI: 'mongodb://fixture', MONGODB_DB_NAME: 'fixture',
+  };
+  const store = 'https://sakomoto-project-niit.vercel.app';
+  const local = 'http://localhost:5173';
+  const deployed = validateEnv({ ...env, APP_ORIGINS: store });
+  assert.deepEqual(deployed.appOrigins, [store]);
+  assert.throws(() => validateEnv({ ...env, NODE_ENV: undefined }), /APP_ORIGINS/);
+  assert.throws(() => validateEnv({ ...env, APP_ORIGINS: local + ', ' + frontend }), /HTTPS/);
+  assert.deepEqual(validateEnv({ ...env, APP_ORIGINS: store + ', ' + frontend }).appOrigins, [store, frontend]);
+  assert.throws(() => validateEnv({ ...env, APP_ORIGINS: 'http://example.test' }), /HTTPS/);
+  assert.throws(() => validateEnv({ ...env, VERCEL_ENV: 'preview' }), /APP_ORIGINS/);
+  assert.equal(cookieSettings(deployed).sessionName, '__Host-sakamoto_session');
+  assert.ok(validateEnv({}).appOrigins.includes(local));
+
+  const url = await serve(t, createApp({
+    config: deployed, connect: async () => {}, authOptions: { indexGuard: async () => {} },
+  }).listen(0, '127.0.0.1'));
+  const response = await fetch(url + '/api/auth/csrf');
+  const cookie = response.headers.get('set-cookie');
+  assert.match(cookie, /^__Host-sakamoto_csrf=.*; HttpOnly; Secure; SameSite=Lax/);
+  const { csrfToken } = await response.json();
+  const logout = Origin => fetch(url + '/api/auth/logout', {
+    method: 'POST', headers: { Cookie: cookie.split(';')[0], 'X-CSRF-Token': csrfToken, Origin },
+  });
+  assert.equal((await logout(local)).status, 403);
+  assert.equal((await logout(store + '.example.test')).status, 403);
+  assert.equal((await logout(store)).status, 204);
+});
 
 test('deployment configuration requires complete production mail settings when enabled', () => {
   const env = {

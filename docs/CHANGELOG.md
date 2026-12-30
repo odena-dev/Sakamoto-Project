@@ -142,3 +142,8 @@ Append significant approved product/design/technical changes with date, decision
 
 - Configured the storefront’s static Vercel rewrite to the supplied production backend, ahead of the SPA fallback. Updated actual project URLs and rollout checks.
 - Frontend lint and build and all 60 backend tests passed locally. The live storefront still serves SPA HTML for API requests, and the backend returned HTTP 500. Production integration remains pending a healthy backend and deployment of the frontend rewrite.
+
+## 2026-12-30 — Production session and origin handling
+
+- Enforce HTTPS cookie settings on Vercel deployments, require explicit HTTPS origins and reject local HTTP defaults in production. Preserve explicit HTTPS allowlists and local development.
+- Added regression coverage for the deployed CSRF flow and documented frontend Google configuration and reauthentication after rollout.

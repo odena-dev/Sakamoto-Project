@@ -1,6 +1,6 @@
 # Deploying Sakamoto to Vercel
 
-Both projects use the same GitHub repository. The production storefront is https://sakomoto-project-niit.vercel.app and the production API origin is https://sakamoto-project.vercel.app. Keep preview tests isolated from production data and email settings.
+Both projects use the same GitHub repository. The backend project name is `sakamoto-project-backend`, distinct from its public hostname. The frontend project is `sakomoto-project-niit`. The production storefront is https://sakomoto-project-niit.vercel.app and the production API origin is https://sakamoto-project.vercel.app. Keep preview tests isolated from production data and email settings.
 
 ## Project configuration
 
@@ -8,8 +8,8 @@ Both projects use the same GitHub repository. The production storefront is https
 |---|---|---|
 | Root Directory | `backend` | `frontend` |
 | Framework | Express, native detection | Vite |
-| Node version | 22.x | 22.x |
-| Install command | `npm ci` | `npm ci` |
+| Node version | 22.x | 24.x |
+| Install command | Vercel default (npm) | Vercel default (npm) |
 | Build and output | Express defaults, no custom build or output | `npm run build`, `dist` |
 
 1. Confirm the backend project uses the current source. Its production `APP_ORIGINS` should include `https://sakomoto-project-niit.vercel.app` without a trailing slash. When listing more than one origin, put the canonical frontend first because it supplies verification links.
@@ -38,12 +38,20 @@ The backend project declares `email-queue` in `backend/vercel.json` using Vercel
 
 The handler awaits a bounded drain of up to three verification jobs and five notification jobs. MongoDB claims each pending job atomically. Concurrent invocations skip claimed jobs. Automatic runs skip failed, uncertain and interrupted sending states. Investigate those states against Brevo delivery records before any manual recovery. The existing test-recipient allowlist continues to apply. No long-lived worker runs on Vercel.
 
-## Smoke checks after approval
+## Smoke checks
 
 - On the backend origin, request `GET /api/health` and `GET /api/ready`. On the frontend origin, request `GET /api/health`, `GET /api/menu` and `GET /api/me`. The API should return JSON and the anonymous session check should return 401. Open and refresh a dish or order URL to check the SPA fallback.
 - Sign in on the frontend hostname. Verify both host-only `__Host-` cookies are Secure, HttpOnly and SameSite=Lax with path `/`. Confirm a valid mutation, an origin or CSRF failure, cart persistence and the consumer admin denial. Test Google consent on the authorized storefront origin.
 - In Paystack **test mode**, set the webhook URL to `https://sakamoto-project.vercel.app/api/webhooks/paystack`. Checkout uses the validated browser origin to generate `https://sakomoto-project-niit.vercel.app/confirmation` for production. Use the legacy `x-paystack-signature` test-secret signing mode supported by the current backend. Verify hosted checkout, return, provider webhook delivery and duplicate verification producing one paid order. A genuine provider success must match reference, currency, amount and test mode.
 - Run a controlled signup-verification and order email test. Confirm the schedule ran, the allowlisted inbox received the message, and rerunning did not send a duplicate. Verify a generated JPEG/PNG/WebP upload from the administrator screen and public read access.
-- Previous live checks hit a Paystack hosted security challenge and a Blob private/public mode mismatch. These remain provider checks. On 2026-12-21 the storefront served HTML for API paths, and the backend health endpoint returned HTTP 500 with `FUNCTION_INVOCATION_FAILED`. Check the backend runtime logs and get JSON 200 from `/api/health` before retrying integrations. The committed source imported undeclared CORS middleware, which the current working tree removes. The public error leaves the actual deployment stack trace unconfirmed.
+- Previous live checks hit a Paystack hosted security challenge and a Blob private/public mode mismatch. These remain provider checks. On 2026-12-21 the storefront served HTML for API paths, and the backend health endpoint returned HTTP 500 with `FUNCTION_INVOCATION_FAILED`. Check the backend runtime logs and get JSON 200 from `/api/health` before retrying integrations. The December 30 audit confirmed that both hosts now serve API JSON and the startup error is no longer present.
 
 [Vercel Express](https://vercel.com/docs/frameworks/backend/express) · [Rewrites](https://vercel.com/docs/routing/rewrites) · [Schedule path and bearer authentication](https://vercel.com/docs/schedules/handle-runs) · [Schedule frequency and jitter](https://vercel.com/docs/schedules/limits) · [Paystack webhooks](https://paystack.com/docs/payments/webhooks/)
+
+## Production origin and session check (2026-12-30)
+
+Keep Vercel system environment variables enabled. The backend treats both production and preview deployments as HTTPS even when a development `NODE_ENV` was copied from a local file. Production requires explicit HTTPS origins in `APP_ORIGINS` and rejects development HTTP defaults. Preview must supply its own exact HTTPS allowlist and isolated database. Local Vite still proxies to port 3000.
+
+After rollout, refresh the storefront and sign in again. The old development cookie names are intentionally ignored. In browser Network, inspect cookie attributes only. The CSRF and session cookies should use the `__Host-` prefix, Secure, HttpOnly, SameSite=Lax and path /. The CSRF-protected logout request should return 204 from the storefront, and 403 with an unapproved origin. A successful menu read alone does not exercise this check.
+
+Set `VITE_GOOGLE_CLIENT_ID` on the **frontend** production project before building. A backend-only setting cannot populate the Vite bundle. Verify the matching Web client in Google Cloud and authorize the exact storefront origin. Deploy from Git with the tracked JSON configuration. Do not upload an old local `frontend/vercel.ts` alongside it.
