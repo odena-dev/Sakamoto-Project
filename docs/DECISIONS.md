@@ -173,3 +173,7 @@ The owner approved preparing separate frontend and backend Vercel projects. The 
 ## DEC-053 — Production rewrite destination (2026-12-21)
 
 The owner supplied the live project origins and selected a static `frontend/vercel.json` rewrite to `https://sakamoto-project.vercel.app/api/*`, with the SPA fallback second. This replaces the environment-driven frontend routing configuration from DEC-052. Browser requests remain relative to `https://sakomoto-project-niit.vercel.app`. The backend scheduler and session settings from DEC-052 still apply.
+
+## DEC-054 — Production transactional email
+
+The owner authorized routine transactional delivery to customers. Vercel Production ignores the test-recipient list and honors the existing delivery switches. Preview and local development still require explicit test recipients. Production verification goes to the account address. Receipt, dispatch and delivery emails go to the verified account owner, and the checkout delivery snapshot retains the entered contact information. Queue claims, throttling, one-use verification and Paystack test-mode checks remain in force.

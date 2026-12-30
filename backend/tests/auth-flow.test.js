@@ -56,6 +56,19 @@ test('shared rate counter limits after 30 attempts and fails closed',async()=>{
  const failing=authRateLimit({findOneAndUpdate:async()=>{throw new Error('DB unavailable');}});await assert.rejects(failing({ip:'127.0.0.1'}, {},()=>{}));
 });
 
+test('verification resends share a mailbox rate limit across IP addresses', async () => {
+ const buckets = new Map();
+ const limiter = authRateLimit({ findOneAndUpdate: async ({ _id }) => {
+  const count = (buckets.get(_id) ?? 0) + 1;
+  buckets.set(_id, count);
+  return { count };
+ } });
+ const user = { email: 'customer@example.test' };
+ const run = ip => limiter({ ip, user }, { set() {} }, () => {});
+ for (let i = 1; i <= 30; i++) await run(`192.0.2.${i}`);
+ await assert.rejects(run('192.0.2.31'), { code: 'RATE_LIMITED' });
+});
+
 
 test('Google subject identity is stable and changed emails are not silently reassigned', async () => {
  const f=fixtures();const user=await f.service.google('fake-token');assert.ok(user.emailVerifiedAt);assert.equal(user.role,'consumer');

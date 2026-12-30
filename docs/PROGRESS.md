@@ -280,3 +280,8 @@ Append date, milestone, files, commands/results, manual tests, blockers, decisio
 - Added deployment-aware production validation and a regression test covering the exact storefront, rejection of local and unapproved origins, secure cookies and preview isolation. Backend tests passed 61/61 with loopback permitted. Frontend lint and production build passed. See VERCEL_DEPLOYMENT for rollout checks.
 - Inspected the actual Vercel project settings. The backend uses Express and Node 22, the storefront uses Vite and Node 24, with the correct project roots. Production lacked APP_ORIGINS, CRON_SECRET and the frontend VITE_GOOGLE_CLIENT_ID. Request logs showed repeated 401 responses from the schedule. Added the missing production settings, preserving existing provider secrets. Existing sensitive settings are shared with Preview. Configure isolated resources and origins before using Preview.
 - Chrome at 390 and 1440 pixels passed catalogue search, category filter, dish detail, guest save and reload, and anonymous checkout, order, confirmation and admin redirects. No horizontal overflow on the checked pages.
+
+### 2026-12-30 — Final production email and favicon
+
+- The verification endpoint rejected addresses in the application queue before contacting Brevo. The same test-recipient policy covered order notifications. Production now uses customer recipients, with order messages restricted to the verified account owner. Local and preview policies are unchanged.
+- Backend tests passed 64/64, including queue and provider acceptance stubs, verified-owner order delivery, preview isolation and shared resend limits. Frontend lint and build passed. Verified the built favicon is a 64×64 RGBA PNG with transparent corners.

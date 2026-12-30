@@ -32,11 +32,14 @@ export function validateEnv(env = process.env) {
     throw new Error('CRON_SECRET must be at least 16 URL-safe characters.');
   }
   const emailEnabled = env.EMAIL_DELIVERY_ENABLED === 'true';
+  // Preview uses production cookie settings but must still restrict outgoing mail.
+  const emailAudience = (env.VERCEL_ENV ? env.VERCEL_ENV === 'production' : nodeEnv === 'production')
+    ? 'customers'
+    : 'test';
   const emailRecipients = env.EMAIL_TEST_RECIPIENTS || '';
   if (nodeEnv === 'production' && emailEnabled &&
-      (!cronSecret || !env.BREVO_API_KEY?.trim() || !env.BREVO_SENDER_EMAIL?.trim() ||
-       !emailRecipients.split(',').some(value => value.trim()))) {
-    throw new Error('Production email delivery requires CRON_SECRET, BREVO_API_KEY, BREVO_SENDER_EMAIL and EMAIL_TEST_RECIPIENTS.');
+      (!cronSecret || !env.BREVO_API_KEY?.trim() || !env.BREVO_SENDER_EMAIL?.trim())) {
+    throw new Error('Production email delivery requires CRON_SECRET, BREVO_API_KEY and BREVO_SENDER_EMAIL.');
   }
-  return Object.freeze({ nodeEnv, port, mongoUri, mongoDbName, appOrigins, cronSecret, requestTimings:env.REQUEST_TIMINGS==='true', emailEnabled, verificationEmailEnabled: env.VERIFICATION_EMAIL_ENABLED === 'true', emailRecipients, paystackKey: env.PAYSTACK_SECRET_KEY || undefined, brevoKey: env.BREVO_API_KEY || undefined, brevoSender: env.BREVO_SENDER_EMAIL || undefined, blobToken: env.BLOB_READ_WRITE_TOKEN || undefined, googleClientId: env.GOOGLE_CLIENT_ID || undefined });
+  return Object.freeze({ nodeEnv, port, mongoUri, mongoDbName, appOrigins, cronSecret, requestTimings:env.REQUEST_TIMINGS==='true', emailEnabled, verificationEmailEnabled: env.VERIFICATION_EMAIL_ENABLED === 'true', emailAudience, emailRecipients, paystackKey: env.PAYSTACK_SECRET_KEY || undefined, brevoKey: env.BREVO_API_KEY || undefined, brevoSender: env.BREVO_SENDER_EMAIL || undefined, blobToken: env.BLOB_READ_WRITE_TOKEN || undefined, googleClientId: env.GOOGLE_CLIENT_ID || undefined });
 }

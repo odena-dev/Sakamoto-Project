@@ -147,3 +147,9 @@ Append significant approved product/design/technical changes with date, decision
 
 - Enforce HTTPS cookie settings on Vercel deployments, require explicit HTTPS origins and reject local HTTP defaults in production. Preserve explicit HTTPS allowlists and local development.
 - Added regression coverage for the deployed CSRF flow and documented frontend Google configuration and reauthentication after rollout.
+
+## 2026-12-30 — Production email and brand favicon
+
+- Removed the recipient allowlist from production verification and order emails. Order messages use the verified account address. Local and preview deliveries remain restricted.
+- Added mailbox rate limiting for verification resends and kept one-use verification links, scheduler authentication and durable notification claims.
+- Replaced the default favicon with the existing crimson seal, rendered as a transparent 64×64 PNG.

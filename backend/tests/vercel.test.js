@@ -62,10 +62,14 @@ test('deployment configuration requires complete production mail settings when e
   };
   assert.throws(() => validateEnv(env), /Production email delivery requires/);
   assert.throws(() => validateEnv({ ...env, CRON_SECRET: 'weak' }), /URL-safe/);
-  assert.equal(validateEnv({
+  const configured = {
     ...env, CRON_SECRET: cronSecret, BREVO_API_KEY: 'fixture',
-    BREVO_SENDER_EMAIL: 'sender@example.test', EMAIL_TEST_RECIPIENTS: 'recipient@example.test',
-  }).emailEnabled, true);
+    BREVO_SENDER_EMAIL: 'sender@example.test',
+  };
+  assert.equal(validateEnv(configured).emailEnabled, true);
+  assert.equal(validateEnv({ ...configured, VERCEL_ENV: 'production' }).emailAudience, 'customers');
+  assert.equal(validateEnv({ ...configured, VERCEL_ENV: 'preview' }).emailAudience, 'test');
+  assert.equal(validateEnv({ NODE_ENV: 'development' }).emailAudience, 'test');
 });
 
 test('scheduled handler fails closed and waits for the batch before responding', async t => {

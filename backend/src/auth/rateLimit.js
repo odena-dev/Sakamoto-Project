@@ -8,7 +8,8 @@ export function authRateLimit(Model = AuthRateLimit) {
     const windowMs = 15 * 60 * 1000;
     const bucket = Math.floor(Date.now() / windowMs);
     const keys = [`ip:${req.ip}`];
-    if (typeof req.body?.email === 'string') keys.push(`email:${req.body.email.trim().toLowerCase()}`);
+    const email = req.user?.email ?? req.body?.email;
+    if (typeof email === 'string') keys.push(`email:${email.trim().toLowerCase()}`);
     const counters=await Promise.all(keys.map(async key=>{
       const _id = tokenHash(`${bucket}:${key}`);
       let counter;

@@ -1,6 +1,7 @@
 import {sendBrevo,recipientAllowed} from './brevo.js';
 import Notification from '../models/Notification.js';
 import Order from '../models/Order.js';
+import User from '../models/User.js';
 // Explicit worker invocation only. Never unawaited work after an HTTP response.
 export async function deliverNotification(id,config,send=fetch,expectedState){
  if(!config.brevoKey||!config.brevoSender||!(config.emailEnabled??process.env.EMAIL_DELIVERY_ENABLED==='true'))return {state:'disabled'};
@@ -9,8 +10,14 @@ export async function deliverNotification(id,config,send=fetch,expectedState){
  const notification=await Notification.findOneAndUpdate({_id:id,state},{$set:{state:'sending',claimedAt:new Date()},$inc:{attempts:1}},{returnDocument:'after'});
  if(!notification)return {state:'not_claimed'};
  try{const order=await Order.findById(notification.order);if(!order||order.paymentStatus!=='paid')throw new Error('Invalid order');
-  if(!recipientAllowed(order.delivery.email,config)){await Notification.updateOne({_id:id},{$set:{state:'failed'}});return {state:'recipient_not_allowed'};}
-  const result=await sendBrevo(config,{email:order.delivery.email,subject:`Sakamoto ${notification.event} — ${order.reference}`,text:`Sakamoto Japanese Kitchen
+  let email = order.delivery.email;
+  if (config.emailAudience === 'customers') {
+   // Checkout contact details are editable. Send private order details to the verified owner.
+   const owner = await User.findById(order.user, 'email emailVerifiedAt');
+   email = owner?.emailVerifiedAt ? owner.email : undefined;
+  }
+  if(!recipientAllowed(email,config)){await Notification.updateOne({_id:id},{$set:{state:'failed'}});return {state:'recipient_not_allowed'};}
+  const result=await sendBrevo(config,{email,subject:`Sakamoto ${notification.event} — ${order.reference}`,text:`Sakamoto Japanese Kitchen
 ${notification.event}
 ${order.reference}
 ${order.items.map(i=>`${i.quantity} x ${i.name}: NGN ${(i.quantity*i.unitPriceKobo/100).toFixed(2)}`).join('\n')}
